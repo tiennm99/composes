@@ -46,13 +46,16 @@ belongs in that service's README, not the root one. Adding a service means
 adding its README and a row to the root table.
 
 This is a deployment rule, not a style preference. Each service is a separate
-Coolify app whose webhook watch path is `<service>/**`. A cross-link means
+Coolify app whose webhook watch path is `<service>/**`, with
+`!<service>/docs/**` excluding its docs folder. A cross-link means
 renaming or editing one service touches another's directory and redeploys it.
 Cross-cutting changes to every compose file (a new restart policy, say) are the
 one legitimate case where a push redeploys several services.
 
-Every Coolify app created from this repo sets its watch path to `<service>/**`.
-After creating one, check `watch_paths` with the Coolify MCP `get_application`;
+Every Coolify app created from this repo sets its watch paths to two lines,
+`<service>/**` and `!<service>/docs/**`, so a docs-only change never redeploys
+it (Coolify applies them in order, last match wins). After creating one, check
+`watch_paths` with the Coolify MCP `get_application`;
 `null` means the app deploys on every push to the repository. Only these are
 `null` and expected — do not flag or "fix" them:
 

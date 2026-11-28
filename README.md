@@ -44,7 +44,7 @@ the `gitea` project with its own network and volumes.
 Each service README covers only its own service. Shared conventions live here
 and are not repeated or linked from a service, so editing one service never
 touches another's directory — each is a separate Coolify app deploying on a
-`<service>/**` watch path.
+`<service>/**` watch path that ignores `<service>/docs/**`.
 
 A service directory holds only what its deploy reads, so changing anything else
 never redeploys it. Known issues, troubleshooting and research for a service

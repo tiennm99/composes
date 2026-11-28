@@ -92,7 +92,8 @@ Give the user one checklist:
   commented out needs uncommenting in `<service>/compose.yml`.
 - Domain: remove it from the old resource, then set it on the new app's
   container, keeping the port suffix (`https://host:PORT`).
-- Watch path on the new app: `<service>/**`.
+- Watch paths on the new app: `<service>/**` and `!<service>/docs/**`, one
+  per line.
 
 ## 6. Deploy and verify
 
