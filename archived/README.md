@@ -30,5 +30,4 @@ redeploy nothing.
 | [ttyd](ttyd/README.md) | tmux terminals in the browser through ttyd, one URL per session | 2026-11-03 |
 | [zellij](zellij/README.md) | Zellij web terminals, one URL per session | 2026-11-03 |
 
-The notes that lived in `docs/` for opencode, paseo and zellij are in
-`docs/archived/<service>/`.
+Old notes for opencode, paseo and zellij are in `<service>/docs/`.

@@ -46,41 +46,40 @@ belongs in that service's README, not the root one. Adding a service means
 adding its README and a row to the root table.
 
 This is a deployment rule, not a style preference. Each service is a separate
-Coolify app whose webhook watch path is `<service>/**`, with
-`!<service>/docs/**` excluding its docs folder. A cross-link means
-renaming or editing one service touches another's directory and redeploys it.
+Coolify app whose webhook watch paths are `<service>/**` and
+`!<service>/docs/**`. A cross-link means renaming or editing one service
+touches another's directory and redeploys it.
 Cross-cutting changes to every compose file (a new restart policy, say) are the
 one legitimate case where a push redeploys several services.
 
 Every Coolify app created from this repo sets its watch paths to two lines,
-`<service>/**` and `!<service>/docs/**`, so a docs-only change never redeploys
-it (Coolify applies them in order, last match wins). After creating one, check
-`watch_paths` with the Coolify MCP `get_application`;
-`null` means the app deploys on every push to the repository. Only these are
-`null` and expected — do not flag or "fix" them:
+`<service>/**` then `!<service>/docs/**`, so editing a service's docs never
+redeploys it (Coolify applies them in order, last match wins). After creating
+one, check `watch_paths` with the Coolify MCP `get_application`; `null` means
+the app deploys on every push to the repository. Only these are `null` and expected — do not flag or "fix" them:
 
 - `traffmonetizer`, on both `miti-sg` and `miti-jp`, leaves it unset on purpose
   to be restarted on every push.
 
 ## Service directories hold deploy files only
 
-Because of that watch path, every file in a service directory redeploys the
-service when it changes. A service directory holds only what the deploy reads
-or what describes it: `compose.yml`, `README.md`, `.env.example`,
-`.gitignore`, and any `Dockerfile`, entrypoint or config file the build or
-containers use.
+Because of those watch paths, every file in a service directory outside its
+`docs/` redeploys the service when it changes. A service directory holds only
+what the deploy reads or what describes it: `compose.yml`, `README.md`,
+`.env.example`, `.gitignore`, any `Dockerfile`, entrypoint or config file the
+build or containers use, and its `docs/` folder.
 
 - **Agent skills** for a service — maintenance scripts, runbooks — go in the
   root `.claude/skills/<name>/`, never in `<service>/.claude/`. A skill there
   also only loads once a session touches that directory.
-- **Docs** beyond the README go in the root `docs/<service>/`, named exactly
-  like the service directory; renaming a service renames its docs directory in
-  the same commit. The service `README.md` covers only what the service is and
-  how to deploy it — variables, storage, wiring, and the reasons behind its
-  configuration. Anything issue-related — known problems, log noise,
-  troubleshooting, investigations, upstream research and audits — goes in
-  `docs/<service>/`. The README does not link there; docs may link to the
-  service.
+- **Docs** beyond the README go in the service's own `<service>/docs/`. The
+  service `README.md` covers only what the service is and how to deploy it —
+  variables, storage, wiring, and the reasons behind its configuration.
+  Anything issue-related — known problems, log noise, troubleshooting,
+  investigations, upstream research and audits — goes in `<service>/docs/`.
+  The README does not link there; docs may link to the service.
+- **The root `docs/`** is for the repo as a whole, never for one service: how
+  to deploy to Coolify or Dokploy, and conventions shared by several services.
 - **Anything else** that is not deploy input — CI workflows, test fixtures —
   has no default home. Ask the user where it goes before adding it to a
   service directory.
@@ -112,9 +111,9 @@ restarted as often as possible.
 ## Archived services
 
 `archived/<service>/` holds removed services as they stood when removed, for
-history only; `docs/archived/<service>/` holds their old docs. Nothing there is
-deployed. Do not update, lint or "fix" them to current conventions. Retiring a
-service moves its directory there and adds a row to `archived/README.md`.
+history only, with their old docs in `archived/<service>/docs/`. Nothing
+there is deployed. Do not update, lint or "fix" them to current conventions.
+Retiring a service moves its directory there and adds a row to `archived/README.md`.
 
 Removing a deployment does not retire its directory. When a service is
 dropped from a Coolify host, leave its directory and its root README row as

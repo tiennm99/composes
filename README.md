@@ -36,6 +36,7 @@ entrypoints), so services see the visitor's IP in `X-Forwarded-For`.
   README.md       # what it is, its variables, how it's wired
   .env.example    # required variables, committed
   .env            # real values, gitignored
+  docs/           # known issues and research, optional
 ```
 
 Compose names the project after its directory, so `gitea/` comes up as
@@ -46,10 +47,11 @@ and are not repeated or linked from a service, so editing one service never
 touches another's directory — each is a separate Coolify app deploying on a
 `<service>/**` watch path that ignores `<service>/docs/**`.
 
-A service directory holds only what its deploy reads, so changing anything else
-never redeploys it. Known issues, troubleshooting and research for a service
-live in `docs/<service>/`, named after its directory; agent skills live in
-`.claude/skills/`.
+A service directory holds only what its deploy reads, plus its own `docs/`
+for known issues, troubleshooting and research. Each Coolify app's watch paths
+are `<service>/**` and `!<service>/docs/**`, so editing a service's docs, or
+anything outside its directory, never redeploys it. The root `docs/` covers the
+repo as a whole; agent skills live in `.claude/skills/`.
 
 ## Upstream sources
 
