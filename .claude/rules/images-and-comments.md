@@ -9,11 +9,14 @@ actually gives you first.
 
 Where it gets installed depends on the kind of service. A workspace service
 (see `workspace-services.md`) installs into its image only what the service
-needs to run, plus a shell, git and build tools whose projects publish no
-standalone binary (`build-essential`, `bubblewrap`). Every other tool, the
+needs to run, plus a shell, git, and the tools the dotfiles need that exist
+only as a distro package with no standalone binary (`build-essential`,
+`bubblewrap`, `ffmpeg`). Every other tool, the
 git-host and Docker CLIs included, is left to the user, who installs it into
 the home volume (`~/.local/bin`) with the commands in
-`docs/workspace-tools.md`. Every other service installs into the image.
+`docs/workspace-tools.md`. Fonts the service itself renders with stay in the
+image; any other font goes into `~/.local/share/fonts`. Every other service
+installs into the image.
 
 ## Comments in compose files, Dockerfiles and scripts
 

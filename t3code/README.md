@@ -216,8 +216,9 @@ too.
 ## Workspace tools
 
 The image carries `git`, `zsh`, `curl`, `sudo`, `build-essential`,
-`bubblewrap`, `zip` and `unzip`. `build-essential` and `bubblewrap` stay in
-the image because their projects publish no standalone binaries.
+`bubblewrap`, `zip`, `unzip` and `ffmpeg`. `build-essential`, `bubblewrap`
+and `ffmpeg` stay in the image because their projects publish no standalone
+binaries.
 
 Other tools, such as `gh`, `glab`, the Docker client, `sops`, `ripgrep` or
 `jq`, are not in the image. Install the ones you want into `~/.local/bin` on

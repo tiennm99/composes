@@ -1,11 +1,11 @@
 FROM ubuntu:26.04
 
-# System packages: shell and editors, build tools, git.
+# System packages: shell and editors, build tools, git, ffmpeg.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     ca-certificates curl git openssh-client \
     sudo zsh nano less procps util-linux \
-    build-essential bubblewrap unzip zip \
+    build-essential bubblewrap unzip zip ffmpeg \
   && rm -rf /var/lib/apt/lists/*
 
 # The image's ubuntu user (uid 1000): zsh, passwordless sudo.

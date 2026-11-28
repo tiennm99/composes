@@ -5,16 +5,21 @@ and build tools. Install any other tool you want yourself, into the home volume,
 so it survives a redeploy and updates without a rebuild:
 
 - binaries in `~/.local/bin`, which is on `PATH`;
-- Docker CLI plugins in `~/.docker/cli-plugins/`.
+- Docker CLI plugins in `~/.docker/cli-plugins/`;
+- fonts in `~/.local/share/fonts/`.
 
-Each block below was tested on Ubuntu 26.04 and Debian 13, on amd64 and arm64.
-Start every block with these lines; run a block again to update that tool.
+Each block below was run in the three images on amd64 (Ubuntu 26.04 and
+Debian 13); on arm64 only its download URLs were checked. Start every block
+with these lines; run a block again to update that tool.
 
 ```sh
 mkdir -p ~/.local/bin && cd "$(mktemp -d)"
 arch=$(dpkg --print-architecture)
 latest() { curl -fsSLI -o /dev/null -w '%{url_effective}' "$1" | sed 's|.*/v||'; }
 ```
+
+`latest` returns the version of a release tagged `v<version>`. For a project
+whose tags have no `v`, the block reads the tag itself.
 
 ## GitHub CLI (`gh`)
 
@@ -63,6 +68,53 @@ curl -fsSL "https://github.com/FiloSottile/age/releases/download/v$v/age-v$v-lin
 install -m 755 age/age age/age-keygen ~/.local/bin/
 ```
 
+## ripgrep (`rg`)
+
+```sh
+v=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/BurntSushi/ripgrep/releases/latest); v=${v##*/}
+curl -fsSL "https://github.com/BurntSushi/ripgrep/releases/download/$v/ripgrep-$v-$(uname -m)-unknown-linux-musl.tar.gz" | tar -xz
+install -m 755 "ripgrep-$v-$(uname -m)-unknown-linux-musl/rg" ~/.local/bin/
+```
+
+## jq
+
+```sh
+curl -fsSL -o ~/.local/bin/jq "https://github.com/jqlang/jq/releases/latest/download/jq-linux-$arch"
+chmod 755 ~/.local/bin/jq
+```
+
+## ShellCheck
+
+```sh
+v=$(latest https://github.com/koalaman/shellcheck/releases/latest)
+curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v$v/shellcheck-v$v.linux.$(uname -m).tar.gz" | tar -xz
+install -m 755 "shellcheck-v$v/shellcheck" ~/.local/bin/
+```
+
+## rclone
+
+Its own `install.sh` writes to `/usr/bin` with `sudo`; this takes the release
+zip instead. `rclone selfupdate` also updates it afterwards.
+
+```sh
+curl -fsSL -o rclone.zip "https://downloads.rclone.org/rclone-current-linux-$arch.zip"
+unzip -q -o -j rclone.zip '*/rclone'
+install -m 755 rclone ~/.local/bin/
+```
+
+## Fonts
+
+Put font files in `~/.local/share/fonts/`. For example, Cascadia Code with
+Nerd Font symbols:
+
+```sh
+mkdir -p ~/.local/share/fonts
+v=$(latest https://github.com/microsoft/cascadia-code/releases/latest)
+curl -fsSL -o cascadia.zip "https://github.com/microsoft/cascadia-code/releases/download/v$v/CascadiaCode-$v.zip"
+unzip -q -o -j cascadia.zip ttf/CascadiaCodeNF.ttf ttf/CascadiaCodeNFItalic.ttf -d ~/.local/share/fonts
+if command -v fc-cache >/dev/null; then fc-cache -f ~/.local/share/fonts; fi
+```
+
 ## Coding agents
 
 Each installer writes to home on its own:
@@ -77,20 +129,15 @@ Each installer writes to home on its own:
 Take the Linux binary for your architecture from the project's latest release
 and put it in `~/.local/bin`:
 
-- ripgrep: <https://github.com/BurntSushi/ripgrep/releases/latest>
 - fd: <https://github.com/sharkdp/fd/releases/latest>
 - bat: <https://github.com/sharkdp/bat/releases/latest>
 - delta: <https://github.com/dandavison/delta/releases/latest>
-- jq: <https://github.com/jqlang/jq/releases/latest>
 - fzf: <https://github.com/junegunn/fzf/releases/latest>
-- shellcheck: <https://github.com/koalaman/shellcheck/releases/latest>
 - shfmt: <https://github.com/mvdan/sh/releases/latest>
 - hyperfine: <https://github.com/sharkdp/hyperfine/releases/latest>
 - restic: <https://github.com/restic/restic/releases/latest>
   (`restic self-update` afterwards)
-- rclone: the zip from <https://rclone.org/downloads/> (`rclone selfupdate`
-  afterwards); its `install.sh` writes to `/usr/bin` with `sudo`
 
 Tools with no standalone binary (`psql`, `sqlite3`, `redis-cli`, `dig`, `tmux`,
-a browser and its libraries) come only from the distro: `sudo apt install` them
-when needed. They live in the container, so a redeploy removes them.
+a browser and its libraries) come only from the distro: `sudo apt
+install` them when needed. They live in the container, so a redeploy removes them.

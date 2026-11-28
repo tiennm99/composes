@@ -55,7 +55,8 @@ repo as a whole; agent skills live in `.claude/skills/`.
 
 The workspace services (`orca`, `t3code`, `code-server`) ship a minimal image.
 [docs/workspace-tools.md](docs/workspace-tools.md) has the commands that
-install `gh`, `glab`, the Docker client and other tools into the home volume.
+install `gh`, `glab`, the Docker client, other tools and fonts into the home
+volume.
 
 ## Upstream sources
 

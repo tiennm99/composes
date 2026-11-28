@@ -2,10 +2,10 @@ FROM codercom/code-server:latest
 
 USER root
 
-# Extra system packages: build tools.
+# Extra system packages: build tools and ffmpeg.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    build-essential bubblewrap unzip zip \
+    build-essential bubblewrap unzip zip ffmpeg \
   && rm -rf /var/lib/apt/lists/*
 
 ENV PATH=/home/coder/.local/bin:$PATH

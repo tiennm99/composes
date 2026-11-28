@@ -4,8 +4,8 @@
 official `codercom/code-server` image.
 
 The image ships code-server on Debian with `git`, `zsh`, `curl`, `sudo` and a
-few editors. The `Dockerfile` adds `build-essential`, `bubblewrap`, `zip` and
-`unzip`, and wraps the entrypoint so it starts in `/workspace` and
+few editors. The `Dockerfile` adds `build-essential`, `bubblewrap`, `zip`,
+`unzip` and `ffmpeg`, and wraps the entrypoint so it starts in `/workspace` and
 `coder` can use the Docker socket. Language toolchains are installed into home,
 below.
 
@@ -177,7 +177,7 @@ start. Changing the variable moves both without editing the compose file's
 structure. `docker exec` shells are not affected and start in the image's
 `/home/coder`.
 
-`build-essential`, `bubblewrap`, `zip` and `unzip` are in the `Dockerfile`
+`build-essential`, `bubblewrap`, `zip`, `unzip` and `ffmpeg` are in the `Dockerfile`
 rather than home because their projects publish no standalone binaries;
 Debian's packages are the install method, and they land outside home. The base
 image ships none of them. `build-essential` supplies the `gcc` and `make` that
