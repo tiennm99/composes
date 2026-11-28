@@ -12,11 +12,19 @@ services:
       # - TITLE=${TITLE:-Obsidian}
     expose:
       - '3000'
+    configs:
+      - { source: workspace_init, target: /custom-cont-init.d/workspace, mode: 0555 }
     volumes:
       - obsidian-config:/config
       - obsidian-workspace:/workspace
-      - ./custom-cont-init.d:/custom-cont-init.d:ro
 
 volumes:
   obsidian-config:
   obsidian-workspace:
+
+configs:
+  workspace_init:
+    content: |
+      #!/bin/bash
+      # Create /workspace owned by abc.
+      install -d -o abc -g abc /workspace

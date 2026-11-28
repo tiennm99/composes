@@ -42,8 +42,10 @@ shell and `sudo`, to anyone who opens the domain.
 | `webtop-config` | `/config` | Home directory: desktop settings, browser profiles, CLI logins, apps installed with and `proot-apps` |
 | `webtop-workspace` | `/workspace` | Code |
 
-`custom-cont-init.d/workspace` runs at each start, as the image's documented
-custom init hook, and gives `/workspace` to `abc`.
+The inline `workspace_init` config, mounted at `/custom-cont-init.d/workspace`
+(the image's documented custom init hook), runs at each start and gives
+`/workspace` to `abc`. It is inline because Coolify does not copy repository
+files for a bind mount.
 
 Software installed with `apt` lives in the container and is lost when it is
 recreated. Anything that must survive goes under `/config`, through

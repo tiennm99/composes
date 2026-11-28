@@ -13,11 +13,19 @@ services:
       - NODEJS_MOD_VERSION=24
       - TZ=${TZ:-Asia/Ho_Chi_Minh}
       # - TITLE=${TITLE:-Webtop}
+    configs:
+      - { source: workspace_init, target: /custom-cont-init.d/workspace, mode: 0555 }
     volumes:
       - webtop-config:/config
       - webtop-workspace:/workspace
-      - ./custom-cont-init.d:/custom-cont-init.d:ro
 
 volumes:
   webtop-config:
   webtop-workspace:
+
+configs:
+  workspace_init:
+    content: |
+      #!/bin/bash
+      # Create /workspace owned by abc.
+      install -d -o abc -g abc /workspace

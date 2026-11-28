@@ -15,6 +15,7 @@ Make sure `/workspace` comes out owned by the container user. Docker creates
 the mount point as root, so the entrypoint gives it to that user when it does
 not own it (`sudo install -d -o <user> -g <user> /workspace`), then `cd`s into
 it. Keep the image's `WORKDIR` at home, not `/workspace`. A LinuxServer image,
-which has no entrypoint of ours, does the same in a `custom-cont-init.d/`
-script mounted read-only at `/custom-cont-init.d`. No image needs a build step
+which has no entrypoint of ours, does the same in a script at
+`/custom-cont-init.d/workspace`, written inline as a Compose `configs:` entry,
+since Coolify does not copy repository files for bind mounts. No image needs a build step
 only to fix its ownership.

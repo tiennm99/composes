@@ -44,8 +44,10 @@ Obsidian, with a terminal, to anyone who opens the domain.
 | `obsidian-config` | `/config` | Home directory: Obsidian settings and plugins, and git login |
 | `obsidian-workspace` | `/workspace` | Vaults |
 
-`custom-cont-init.d/workspace` runs at each start, as the image's documented
-custom init hook, and gives `/workspace` to `abc`.
+The inline `workspace_init` config, mounted at `/custom-cont-init.d/workspace`
+(the image's documented custom init hook), runs at each start and gives
+`/workspace` to `abc`. It is inline because Coolify does not copy repository
+files for a bind mount.
 
 ## Resources
 
