@@ -6,13 +6,13 @@ official `codercom/code-server` image.
 The image ships code-server on Debian with `git`, `zsh`, `curl`, `sudo` and a
 few editors. The `Dockerfile` adds `build-essential`, `bubblewrap`, `zip`,
 `unzip`, a set of command-line utilities, the `gh`, `glab`, `sops` and
-`docker` CLIs and Chromium, and wraps the entrypoint so it starts in `/home/coder/workspace` and
+`docker` CLIs and Chromium, and wraps the entrypoint so it starts in `/workspace` and
 `coder` can use the Docker socket. Language toolchains are installed into home,
 below.
 
 ## Toolchains
 
-Only `/home/coder`, code in `~/workspace` included, survives a redeploy, so install toolchains
+Only `/home/coder` and `/workspace` survive a redeploy, so install toolchains
 into home from the editor's terminal. Each command below was tested in
 the image, in this order. Open a new terminal afterwards so the `PATH` changes
 apply.
@@ -168,10 +168,11 @@ Listens on `8080`; point the domain at it.
 
 | Volume | Mount | Holds |
 | --- | --- | --- |
-| `code-server-home` | `/home/coder` | Home directory: settings, extensions, shell history, CLI logins, and code in `~/workspace` |
+| `code-server-home` | `/home/coder` | Home directory: settings, extensions, shell history, and CLI logins |
+| `code-server-workspace` | `/workspace` | Code |
 
 The image's entrypoint opens `.`, its working directory. `entrypoint.sh`
-creates and changes into `DEFAULT_WORKSPACE`, set to `/home/coder/workspace` in `compose.yml`, before
+creates and changes into `DEFAULT_WORKSPACE`, set to `/workspace` in `compose.yml`, and gives it to `coder`, before
 starting it, so that is the folder code-server opens and where new terminals
 start. Changing the variable moves both without editing the compose file's
 structure. `docker exec` shells are not affected and start in the image's

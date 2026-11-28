@@ -15,6 +15,9 @@ services:
       # - TITLE=${TITLE:-Webtop}
     volumes:
       - webtop-config:/config
+      - webtop-workspace:/workspace
+      - ./custom-cont-init.d:/custom-cont-init.d:ro
 
 volumes:
   webtop-config:
+  webtop-workspace:

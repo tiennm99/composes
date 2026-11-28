@@ -1,0 +1,3 @@
+#!/bin/bash
+# Create /workspace owned by abc.
+install -d -o abc -g abc /workspace

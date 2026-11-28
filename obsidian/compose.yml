@@ -14,6 +14,9 @@ services:
       - '3000'
     volumes:
       - obsidian-config:/config
+      - obsidian-workspace:/workspace
+      - ./custom-cont-init.d:/custom-cont-init.d:ro
 
 volumes:
   obsidian-config:
+  obsidian-workspace:

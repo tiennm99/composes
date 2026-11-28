@@ -17,9 +17,11 @@ if [[ -S /var/run/docker.sock ]]; then
   fi
 fi
 
-# Create and enter ~/workspace, the default folder for new terminals.
-mkdir -p ~/workspace
-cd ~/workspace
+# Give ubuntu /workspace and enter it, the default folder for new terminals.
+if [[ ! -O /workspace ]]; then
+  sudo install -d -o ubuntu -g ubuntu /workspace
+fi
+cd /workspace
 
 # Download the Orca AppImage into ~/.local/bin when missing.
 app="$HOME/.local/bin/orca-ide"

@@ -11,15 +11,15 @@ is off. The image ships `git`, which Obsidian Git uses.
 1. Set `CUSTOM_USER` and `PASSWORD`.
 2. Map the domain to port `3000` and deploy.
 3. Open the domain and log in with `CUSTOM_USER` / `PASSWORD`.
-4. Open or create a vault under `~/workspace`, for example
-   `~/workspace/notes`.
+4. Open or create a vault under `/workspace`, for example
+   `/workspace/notes`.
 
 Port `3000` serves plain HTTP and must sit behind the proxy, which adds HTTPS.
 The image's own HTTPS port `3001`, with a self-signed certificate, is unused.
 
 ## Git
 
-Clone the notes repo into `~/workspace` from Obsidian's terminal or Obsidian
+Clone the notes repo into `/workspace` from Obsidian's terminal or Obsidian
 Git, and keep the git login in the home volume (a credential helper or an SSH
 key under `~/.ssh`), so it survives a redeploy.
 
@@ -34,14 +34,18 @@ key under `~/.ssh`), so it survives a redeploy.
 `CUSTOM_USER` and `PASSWORD` are required. Without `PASSWORD` the image serves
 Obsidian, with a terminal, to anyone who opens the domain.
 
-`PUID`/`PGID` are pinned to `1000` in `compose.yml`, so files in `/config`
-keep the same owner across recreates.
+`PUID`/`PGID` are pinned to `1000` in `compose.yml`, so files in `/config` and
+`/workspace` keep the same owner across recreates.
 
 ## Storage
 
 | Volume | Mount | Holds |
 | --- | --- | --- |
-| `obsidian-config` | `/config` | Home directory: Obsidian settings and plugins, git login, and vaults in `~/workspace` |
+| `obsidian-config` | `/config` | Home directory: Obsidian settings and plugins, and git login |
+| `obsidian-workspace` | `/workspace` | Vaults |
+
+`custom-cont-init.d/workspace` runs at each start, as the image's documented
+custom init hook, and gives `/workspace` to `abc`.
 
 ## Resources
 

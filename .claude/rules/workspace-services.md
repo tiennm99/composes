@@ -1,19 +1,20 @@
 # Workspace services
 
 A service someone works *inside* — an editor, a coding agent, a desktop,
-anything with a shell — gets one named volume for the container user's home
-directory. Settings, credentials, CLI logins and the code all live there; the
-code goes in `~/workspace`, lowercase, as a plain folder in that volume. Point
-whatever variable selects the working directory at it. `code-server`, `orca`,
-`t3code` and `webtop` (home `/config`) follow this.
+anything with a shell — gets two named volumes: `<service>-home` for the
+container user's home directory (settings, credentials, CLI logins, tools) and
+`<service>-workspace` mounted at `/workspace` for the code. Point whatever
+variable selects the working directory at `/workspace`. Folders inside it are
+lowercase. `code-server`, `orca`, `t3code`, `webtop` and `obsidian` (home
+`/config`) follow this.
 
 A service with no human inside it does not — an agent such as `hermes` or
 `openclaw` keeps the volume layout of its official Docker guide.
 
-Make sure `~/workspace` comes out owned by the container user. Create it at
-startup as that user (`mkdir -p` in the entrypoint, then `cd` into it), and
-keep the image's `WORKDIR` at home, not `~/workspace`: on a home volume that
-already has content, Docker creates a missing `WORKDIR` as root before the
-entrypoint runs. A service on a stock image with no entrypoint of its own,
-such as `webtop`, leaves the folder to the user to create. No image needs a
-build step only to fix its ownership.
+Make sure `/workspace` comes out owned by the container user. Docker creates
+the mount point as root, so the entrypoint gives it to that user when it does
+not own it (`sudo install -d -o <user> -g <user> /workspace`), then `cd`s into
+it. Keep the image's `WORKDIR` at home, not `/workspace`. A LinuxServer image,
+which has no entrypoint of ours, does the same in a `custom-cont-init.d/`
+script mounted read-only at `/custom-cont-init.d`. No image needs a build step
+only to fix its ownership.

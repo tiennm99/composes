@@ -18,7 +18,9 @@ services:
       - HOST=${SERVICE_HOSTNAME}
     volumes:
       - 'orca-home:/home/ubuntu'
+      - 'orca-workspace:/workspace'
       - '/var/run/docker.sock:/var/run/docker.sock:ro'
 
 volumes:
   orca-home:
+  orca-workspace:
