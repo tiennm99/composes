@@ -4,9 +4,8 @@
 official `codercom/code-server` image.
 
 The image ships code-server on Debian with `git`, `zsh`, `curl`, `sudo` and a
-few editors. The `Dockerfile` adds `build-essential`, `bubblewrap`, `zip`,
-`unzip`, a set of command-line utilities, the `gh`, `glab`, `sops` and
-`docker` CLIs and Chromium, and wraps the entrypoint so it starts in `/workspace` and
+few editors. The `Dockerfile` adds `build-essential`, `bubblewrap`, `zip` and
+`unzip`, and wraps the entrypoint so it starts in `/workspace` and
 `coder` can use the Docker socket. Language toolchains are installed into home,
 below.
 
@@ -132,8 +131,8 @@ its `\h` uses the real hostname.
 
 ## Docker access
 
-The host's Docker socket is bind-mounted at `/var/run/docker.sock`, and the
-`Dockerfile` installs the client. Containers
+The host's Docker socket is bind-mounted at `/var/run/docker.sock`. The
+client is not in the image; install it into home as below. Containers
 started through it are siblings on the host, not children, so bind mounts in
 them resolve against host paths.
 
@@ -185,71 +184,14 @@ image ships none of them. `build-essential` supplies the `gcc` and `make` that
 native builds expect: the linker `cargo` calls, node-gyp addons and Python
 sdists.
 
-The command-line utilities are Debian packages too, kept in the image as a
-baseline every fresh deploy has without a setup step:
-
-| Group | Packages |
-| --- | --- |
-| Network and DNS | `iproute2` (`ss`, `ip`), `lsof`, `bind9-dnsutils` (`dig`), `netcat-openbsd` (`nc`), `socat`, `mtr-tiny`, `whois` |
-| Search and review | `tree`, `fd-find`, `fzf`, `git-delta`, `bat`, `ripgrep`, `jq` |
-| Lint | `shellcheck`, `shfmt`, `yamllint` |
-| Database clients | `postgresql-client` (`psql`), `sqlite3`, `redis-tools` (`redis-cli`) |
-| Maintenance | `ncdu`, `tmux`, `restic`, `rclone`, `age`, `hyperfine`, `entr`, `7zip` (`7z`) |
-
-Debian installs `fd` as `fdfind` and `bat` as `batcat`. They track Debian 13's
-versions, which lag upstream: `rclone` is 1.60, and `postgresql-client` is 17,
-whose `pg_dump` refuses to dump a newer server. Install a newer copy into home
-when one of these falls short.
-
-`gh`, `glab`, `sops` and the Docker client with its Compose and Buildx plugins are
-in the image too, so every deploy can reach the git hosts and the socket before
-any setup. Each project publishes a Debian package: `gh` and Docker from their
-apt repositories, `glab` and `sops` as a `.deb` on their latest release, because
-Debian's own are behind or missing. A rebuild without the layer cache picks up
-new versions.
-
-Native desktop apps built on GTK and WebKitGTK, such as Tauri apps, need
-development libraries to compile on Linux. They are shared libraries with
-headers and `pkg-config` metadata, so they go in the image:
-
-| Package | Supplies |
-| --- | --- |
-| `pkg-config` | Library discovery for Rust `-sys` crates |
-| `libwebkit2gtk-4.1-dev` | WebKitGTK webview and GTK 3 |
-| `libssl-dev` | OpenSSL headers |
-| `libayatana-appindicator3-dev` | System tray icons |
-| `librsvg2-dev` | SVG icon loading |
-| `libxdo-dev` | Keyboard and window helpers used by menu crates |
-
-The package list follows Tauri's Debian prerequisites. The container has no
-display, so these let an app compile and run its tests, not open a window.
+Other tools, such as `gh`, `glab`, the Docker client, `sops`, `ripgrep` or
+`jq`, are not in the image. Install the ones you want into `~/.local/bin` on
+the home volume, so they survive a redeploy, with the commands in
+[workspace tools](../docs/workspace-tools.md).
 
 Everything else lives in home rather than the image, so the image build stays
 small and a redeploy does not reinstall or upgrade tools behind your back;
 upgrading is the same commands run again.
-
-## Browser
-
-Debian's `chromium` is in the image so that browser-automation CLIs, such as
-agent-browser, can launch a headless browser inside the container, where they
-reach dev servers on `localhost`. Chrome for Testing, the browser those tools
-download by default, publishes no Linux ARM64 build, so the distro package is
-the install method on an ARM host. agent-browser finds `/usr/bin/chromium` on
-its own; no path variable is needed. Debian 13 ships Chromium through its
-security repository, so it stays within a release of upstream stable.
-
-`fonts-liberation`, `fonts-noto-color-emoji` and `fonts-noto-cjk` cover
-Latin, Vietnamese, emoji and CJK text in pages and screenshots; the base image
-ships almost no fonts. Together with Chromium they add about 850 MB to the
-image.
-
-There is no GPU. Headless Chromium renders in software, and WebGL runs on the
-SwiftShader backend that the package bundles, which works but is slow.
-
-`shm_size: 1gb` raises `/dev/shm`, the in-memory filesystem Chromium uses to
-pass rendered frames and data between its processes. Docker's default is
-64 MB, which makes tabs crash on heavy pages. The size is a ceiling, not a
-reservation: memory is used only while something is stored there.
 
 ## Shell
 

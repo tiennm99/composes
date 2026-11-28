@@ -7,15 +7,13 @@ community has settled on. Do not hand-roll a download, and do not take a stale
 distro package just because `apt install` is shorter — check what version it
 actually gives you first.
 
-Where it gets installed depends on the kind of service. In a workspace service
-(see `workspace-services.md`), install tools into a location that survives a
-redeploy — the container user's home volume, such as `~/.local/bin` — not into
-the image. The
-exception is a system package that is more than a single binary — shared
-libraries, a daemon, anything that hooks into `/etc` or the system paths. That
-goes in the image, through the system package manager. So do the git-host and
-Docker CLIs in `code-server`, by the user's choice. Every other service installs
-into the image.
+Where it gets installed depends on the kind of service. A workspace service
+(see `workspace-services.md`) installs into its image only what the service
+needs to run, plus a shell, git and build tools whose projects publish no
+standalone binary (`build-essential`, `bubblewrap`). Every other tool, the
+git-host and Docker CLIs included, is left to the user, who installs it into
+the home volume (`~/.local/bin`) with the commands in
+`docs/workspace-tools.md`. Every other service installs into the image.
 
 ## Comments in compose files, Dockerfiles and scripts
 

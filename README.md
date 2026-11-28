@@ -53,6 +53,10 @@ are `<service>/**` and `!<service>/docs/**`, so editing a service's docs, or
 anything outside its directory, never redeploys it. The root `docs/` covers the
 repo as a whole; agent skills live in `.claude/skills/`.
 
+The workspace services (`orca`, `t3code`, `code-server`) ship a minimal image.
+[docs/workspace-tools.md](docs/workspace-tools.md) has the commands that
+install `gh`, `glab`, the Docker client and other tools into the home volume.
+
 ## Upstream sources
 
 `.sources/` holds checkouts of the upstream repositories behind these images,

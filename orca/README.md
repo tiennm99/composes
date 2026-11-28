@@ -8,8 +8,8 @@ builds one from `ubuntu:26.04`, and `entrypoint.sh` downloads the Orca AppImage
 into `$HOME` on first start.
 
 The container is a workspace: code lives in `/workspace`, and the image carries
-build tools, command-line utilities, the `gh`, `glab`, `sops` and `docker`
-CLIs. Language toolchains are installed into home, below.
+only git, zsh, build tools and what Orca needs to run. Language toolchains and
+other tools are installed into home, below.
 
 Orca is reached through a public domain, so a client needs no VPN. See
 [Exposure](#exposure).
@@ -238,32 +238,13 @@ is ready. Later starts reuse both.
 
 ## Workspace tools
 
-Ubuntu's packages are the install method for these, so they live in the image,
-as a baseline every fresh deploy has without a setup step:
+The image carries `git`, `zsh`, `curl`, `sudo`, `build-essential`,
+`bubblewrap`, `zip` and `unzip`, plus the Electron libraries, `xvfb` and
+fonts that Orca and its browser panes need. `build-essential` and
+`bubblewrap` stay in the image because their projects publish no standalone
+binaries.
 
-| Group | Packages |
-| --- | --- |
-| Build | `build-essential`, `bubblewrap`, `zip`, `unzip` |
-| Network and DNS | `iproute2` (`ss`, `ip`), `lsof`, `bind9-dnsutils` (`dig`), `netcat-openbsd` (`nc`), `socat`, `mtr-tiny`, `whois` |
-| Search and review | `tree`, `fd-find`, `fzf`, `git-delta`, `bat`, `ripgrep`, `jq` |
-| Lint | `shellcheck`, `shfmt`, `yamllint` |
-| Database clients | `postgresql-client` (`psql`), `sqlite3`, `redis-tools` (`redis-cli`) |
-| Maintenance | `ncdu`, `tmux`, `restic`, `rclone`, `age`, `hyperfine`, `entr`, `7zip` (`7z`) |
-| Media and fonts | `ffmpeg`, `fonts-liberation`, `fonts-noto-color-emoji`, `fonts-noto-cjk` |
-| Desktop app builds | `pkg-config`, `libwebkit2gtk-4.1-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev` |
-
-Ubuntu installs `fd` as `fdfind` and `bat` as `batcat`. These track Ubuntu 26.04's
-versions, which can lag upstream. Install a newer copy into home when one falls
-short.
-
-`gh` and the Docker client with its Compose and Buildx plugins come from their
-apt repositories, and `glab` and `sops` from the `.deb` on their latest
-release, because Ubuntu's own are behind or missing. A rebuild without the layer
-cache picks up new versions.
-
-The desktop app libraries let GTK and WebKitGTK apps, such as Tauri apps, compile
-and run their tests. The container has no display for opening a window.
-
-The image has no browser for agents to drive, because Ubuntu 26.04 only ships
-Chromium as a snap. The fonts are there so that a browser installed into home
-renders CJK and emoji in screenshots.
+Other tools, such as `gh`, `glab`, the Docker client, `sops`, `ripgrep` or
+`jq`, are not in the image. Install the ones you want into `~/.local/bin` on
+the home volume, so they survive a redeploy, with the commands in
+[workspace tools](../docs/workspace-tools.md).

@@ -6,8 +6,8 @@ Docker image, so a local `Dockerfile` builds one from `ubuntu:26.04`, and
 `entrypoint.sh` runs upstream's installer into `$HOME` on first start.
 
 The container is a workspace: code lives in `/workspace`, and the image carries
-build tools, command-line utilities, and the `gh`, `glab`, `sops` and `docker`
-CLIs. Language toolchains are installed into home, below.
+only git, zsh and build tools. Language toolchains and other tools are
+installed into home, below.
 
 T3 Code is reached through a public domain, so a client needs no VPN. See
 [Exposure](#exposure).
@@ -206,8 +206,8 @@ too.
   in a shell, then restart the app. The running server keeps the old version
   until it restarts.
 - `shm_size: 256m` replaces Docker's 64 MB default, which is too small for a
-  browser installed into home. The image carries fonts for its screenshots, but
-  not Chromium's own libraries, so such a browser needs those added first.
+  browser installed into home. The image carries neither Chromium's libraries
+  nor fonts, so such a browser needs those added first.
 - `init: true` reaps the agent and terminal processes the server leaves behind,
   since the server would otherwise be PID 1.
 - The `ubuntu` user has passwordless `sudo`. Anyone who pairs already has a shell
@@ -215,28 +215,11 @@ too.
 
 ## Workspace tools
 
-Ubuntu's packages are the install method for these, so they live in the image,
-as a baseline every fresh deploy has without a setup step:
+The image carries `git`, `zsh`, `curl`, `sudo`, `build-essential`,
+`bubblewrap`, `zip` and `unzip`. `build-essential` and `bubblewrap` stay in
+the image because their projects publish no standalone binaries.
 
-| Group | Packages |
-| --- | --- |
-| Build | `build-essential`, `bubblewrap`, `zip`, `unzip` |
-| Network and DNS | `iproute2` (`ss`, `ip`), `lsof`, `bind9-dnsutils` (`dig`), `netcat-openbsd` (`nc`), `socat`, `mtr-tiny`, `whois` |
-| Search and review | `tree`, `fd-find`, `fzf`, `git-delta`, `bat`, `ripgrep`, `jq` |
-| Lint | `shellcheck`, `shfmt`, `yamllint` |
-| Database clients | `postgresql-client` (`psql`), `sqlite3`, `redis-tools` (`redis-cli`) |
-| Maintenance | `ncdu`, `tmux`, `restic`, `rclone`, `age`, `hyperfine`, `entr`, `7zip` (`7z`) |
-| Media and fonts | `ffmpeg`, `fonts-liberation`, `fonts-noto-color-emoji`, `fonts-noto-cjk` |
-| Desktop app builds | `pkg-config`, `libwebkit2gtk-4.1-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev` |
-
-Ubuntu installs `fd` as `fdfind` and `bat` as `batcat`. These track Ubuntu 26.04's
-versions, which can lag upstream. Install a newer copy into home when one falls
-short.
-
-`gh` and the Docker client with its Compose and Buildx plugins come from their
-apt repositories, and `glab` and `sops` from the `.deb` on their latest release,
-because Ubuntu's own are behind or missing. A rebuild without the layer cache
-picks up new versions.
-
-The desktop app libraries let GTK and WebKitGTK apps, such as Tauri apps, compile
-and run their tests. The container has no display for opening a window.
+Other tools, such as `gh`, `glab`, the Docker client, `sops`, `ripgrep` or
+`jq`, are not in the image. Install the ones you want into `~/.local/bin` on
+the home volume, so they survive a redeploy, with the commands in
+[workspace tools](../docs/workspace-tools.md).

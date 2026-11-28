@@ -1,22 +1,96 @@
-# Workspace tools: official install sources
+# Workspace tools
 
-Where each tool comes from when installed into a workspace service's home
-volume (`~/.local/bin`) instead of the image.
+The workspace images (`orca`, `t3code`, `code-server`) carry only a shell, git
+and build tools. Install any other tool you want yourself, into the home volume,
+so it survives a redeploy and updates without a rebuild:
 
-- gh: <https://github.com/cli/cli/releases/latest>
-- glab: <https://gitlab.com/gitlab-org/cli/-/releases/permalink/latest>
-- sops: <https://github.com/getsops/sops/releases/latest>
-- age: <https://github.com/FiloSottile/age/releases/latest>
-- Docker CLI, static tgz (only `docker/docker` is needed):
-  <https://download.docker.com/linux/static/stable/>
-- Docker Compose and Buildx, into `~/.docker/cli-plugins/`:
-  <https://github.com/docker/compose/releases/latest>,
-  <https://github.com/docker/buildx/releases/latest>
-- restic: <https://github.com/restic/restic/releases/latest>
-  (`restic self-update` afterwards)
-- rclone: the zip from <https://rclone.org/downloads/> (`rclone selfupdate`
-  afterwards); its `install.sh` writes to `/usr/bin` with `sudo`
+- binaries in `~/.local/bin`, which is on `PATH`;
+- Docker CLI plugins in `~/.docker/cli-plugins/`.
+
+Each block below was tested on Ubuntu 26.04 and Debian 13, on amd64 and arm64.
+Start every block with these lines; run a block again to update that tool.
+
+```sh
+mkdir -p ~/.local/bin && cd "$(mktemp -d)"
+arch=$(dpkg --print-architecture)
+latest() { curl -fsSLI -o /dev/null -w '%{url_effective}' "$1" | sed 's|.*/v||'; }
+```
+
+## GitHub CLI (`gh`)
+
+```sh
+v=$(latest https://github.com/cli/cli/releases/latest)
+curl -fsSL "https://github.com/cli/cli/releases/download/v$v/gh_${v}_linux_$arch.tar.gz" | tar -xz
+install -m 755 "gh_${v}_linux_$arch/bin/gh" ~/.local/bin/
+```
+
+## GitLab CLI (`glab`)
+
+```sh
+v=$(latest https://gitlab.com/gitlab-org/cli/-/releases/permalink/latest)
+curl -fsSL "https://gitlab.com/gitlab-org/cli/-/releases/v$v/downloads/glab_${v}_linux_$arch.tar.gz" | tar -xz bin/glab
+install -m 755 bin/glab ~/.local/bin/
+```
+
+## Docker CLI with Compose and Buildx
+
+Needs the Docker socket mounted, as the workspace services do.
+
+```sh
+v=$(curl -fsSL "https://download.docker.com/linux/static/stable/$(uname -m)/" | grep -o 'docker-[0-9.]*\.tgz' | sort -V | tail -1)
+curl -fsSL "https://download.docker.com/linux/static/stable/$(uname -m)/$v" | tar -xz docker/docker
+install -m 755 docker/docker ~/.local/bin/
+mkdir -p ~/.docker/cli-plugins
+curl -fsSL -o ~/.docker/cli-plugins/docker-compose "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)"
+v=$(latest https://github.com/docker/buildx/releases/latest)
+curl -fsSL -o ~/.docker/cli-plugins/docker-buildx "https://github.com/docker/buildx/releases/download/v$v/buildx-v$v.linux-$arch"
+chmod 755 ~/.docker/cli-plugins/docker-compose ~/.docker/cli-plugins/docker-buildx
+```
+
+## SOPS
+
+```sh
+v=$(latest https://github.com/getsops/sops/releases/latest)
+curl -fsSL -o ~/.local/bin/sops "https://github.com/getsops/sops/releases/download/v$v/sops-v$v.linux.$arch"
+chmod 755 ~/.local/bin/sops
+```
+
+## age
+
+```sh
+v=$(latest https://github.com/FiloSottile/age/releases/latest)
+curl -fsSL "https://github.com/FiloSottile/age/releases/download/v$v/age-v$v-linux-$arch.tar.gz" | tar -xz
+install -m 755 age/age age/age-keygen ~/.local/bin/
+```
+
+## Coding agents
+
+Each installer writes to home on its own:
+
 - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`
 - Codex: `curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh`
 - Antigravity CLI: `curl -fsSL https://antigravity.google/cli/install.sh | bash`
 - ak: `curl -fsSL https://agentkit.best/install.sh | sh`
+
+## Other tools
+
+Take the Linux binary for your architecture from the project's latest release
+and put it in `~/.local/bin`:
+
+- ripgrep: <https://github.com/BurntSushi/ripgrep/releases/latest>
+- fd: <https://github.com/sharkdp/fd/releases/latest>
+- bat: <https://github.com/sharkdp/bat/releases/latest>
+- delta: <https://github.com/dandavison/delta/releases/latest>
+- jq: <https://github.com/jqlang/jq/releases/latest>
+- fzf: <https://github.com/junegunn/fzf/releases/latest>
+- shellcheck: <https://github.com/koalaman/shellcheck/releases/latest>
+- shfmt: <https://github.com/mvdan/sh/releases/latest>
+- hyperfine: <https://github.com/sharkdp/hyperfine/releases/latest>
+- restic: <https://github.com/restic/restic/releases/latest>
+  (`restic self-update` afterwards)
+- rclone: the zip from <https://rclone.org/downloads/> (`rclone selfupdate`
+  afterwards); its `install.sh` writes to `/usr/bin` with `sudo`
+
+Tools with no standalone binary (`psql`, `sqlite3`, `redis-cli`, `dig`, `tmux`,
+a browser and its libraries) come only from the distro: `sudo apt install` them
+when needed. They live in the container, so a redeploy removes them.
