@@ -45,15 +45,22 @@ second provider can join a group to absorb rate limits.
 
 `auto` is the one model clients ask for when they do not pick one: a
 `model_group_alias` pointing at the strongest free model with reliable tool
-calls, now `nemotron-3-ultra`. Its `fallbacks` rule is keyed on `auto` itself;
-LiteLLM does not apply a rule keyed on the target group to requests that came
-in through the alias. When it fails, `auto` falls back to `nemotron-3.5-super-vl`,
-`gemma-4-26b-a4b-it`, `gemma-4-31b-it` and last `openrouter-free`, OpenRouter's
-router over any free model, whose answers vary in quality. Changing the
-flagship means changing the alias line only; clients keep asking for `auto`.
+calls that answers within the timeout, now `nemotron-3.5-super-vl`. Its
+`fallbacks` rule is keyed on `auto` itself; LiteLLM does not apply a rule keyed
+on the target group to requests that came in through the alias. When it fails,
+`auto` falls back to `gemma-4-26b-a4b-it`, `gemma-4-31b-it` and last
+`openrouter-free`, OpenRouter's router over any free model, whose answers vary
+in quality. Changing the flagship means changing the alias line only; clients
+keep asking for `auto`.
 
-Two more aliases give each other kind of model one default name: `embedding`
-for `gemini-embedding-001` (`/v1/embeddings`) and `tts` for
+`request_timeout: 60` bounds each attempt, so a hanging model hands over to
+its fallback before Cloudflare's 120-second proxy timeout closes the request.
+A model that keeps needing longer than that for a short answer is dropped.
+
+More aliases give each other kind of model one default name: `vision` for
+image input (`nemotron-3.5-super-vl`, falling back to the two Gemma models,
+which also read images), `embedding` for `gemini-embedding-001`
+(`/v1/embeddings`) and `tts` for
 `gemini-3.8-flash-tts` (`/v1/audio/speech`), which falls back to
 `gemini-3.8-flash-lite-tts`. Gemini voices are named, such as `Kore`, and the
 output is WAV. The TTS entries carry `model_info.mode: audio_speech` so the

@@ -33,9 +33,13 @@ prove each one answers before the change ships.
   embedding, never list one deployment twice, and keep embedding
   `dimensions` equal, since clients store vectors of one size.
 - **Routing:** each kind has one default alias in `model_group_alias`: `auto`
-  for chat, `embedding` and `tts`. `auto` points at the flagship (the
-  strongest free model with reliable tool calls), with `fallbacks` keyed on
-  `auto` and `openrouter-free` last; `tts` falls back to the other TTS model. Key the
+  for chat, `vision` for image input, `embedding` and `tts`. `auto` points at
+  the flagship (the strongest free model with reliable tool calls that
+  answers a short prompt within `request_timeout`, 60 s), with `fallbacks`
+  keyed on `auto` and `openrouter-free` last; `vision` falls back to other
+  image-reading models, `tts` to the other TTS model. Time a flagship
+  candidate three times with the `litellm-api` workspace skill's `chat`; a
+  model that needs longer than the timeout is dropped. Key the
   rule on the alias: LiteLLM ignores a rule keyed on the target group for
   requests that name the alias (tested on 1.110.4 and 1.111.1). To change the
   flagship, change the alias line; clients keep asking for `auto`. An alias

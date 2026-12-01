@@ -7,11 +7,6 @@ model_list:
       model: openrouter/openrouter/free
       api_key: os.environ/OPENROUTER_API_KEY
 
-  - model_name: nemotron-3-ultra
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-      api_key: os.environ/OPENROUTER_API_KEY
-
   - model_name: nemotron-3.5-super-vl
     litellm_params:
       model: openrouter/nvidia/nemotron-3.5-super-vl:free
@@ -57,14 +52,16 @@ general_settings:
 router_settings:
   # Default model per kind, for clients that do not pick one.
   model_group_alias:
-    auto: nemotron-3-ultra
+    auto: nemotron-3.5-super-vl
+    vision: nemotron-3.5-super-vl
     embedding: gemini-embedding-001
     tts: gemini-3.8-flash-tts
   # Cooldown and fallbacks for rate-limited free models.
   allowed_fails: 3
   cooldown_time: 60
   fallbacks:
-    - auto: ["nemotron-3.5-super-vl", "gemma-4-26b-a4b-it", "gemma-4-31b-it", "openrouter-free"]
+    - auto: ["gemma-4-26b-a4b-it", "gemma-4-31b-it", "openrouter-free"]
+    - vision: ["gemma-4-26b-a4b-it", "gemma-4-31b-it"]
     - tts: ["gemini-3.8-flash-lite-tts"]
   redis_host: os.environ/REDIS_HOST
   redis_port: os.environ/REDIS_PORT
@@ -79,7 +76,7 @@ litellm_settings:
   # max_budget: 100
   # budget_duration: 30d
   num_retries: 1
-  request_timeout: 120
+  request_timeout: 60
   cache: true
   cache_params:
     type: redis
