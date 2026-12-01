@@ -13,14 +13,12 @@ inside the gateway container with `docker exec`.
 
 ## Setup
 
-1. Set `OPENCLAW_GATEWAY_TOKEN`, `OPENCLAW_PUBLIC_ORIGIN` and
-   `OPENROUTER_API_KEY`.
+1. Set `OPENCLAW_GATEWAY_TOKEN`, `OPENCLAW_PUBLIC_ORIGIN`,
+   `LITELLM_BASE_URL` and `LITELLM_API_KEY`.
 2. Map the domain to port `18789` and deploy.
 3. Open the domain and connect with the gateway token. Each new browser is
    then approved once from inside the container:
    `node openclaw.mjs devices approve`.
-4. Pick a default model in the Control UI. The image's default is an OpenAI
-   model, which needs `OPENAI_API_KEY`.
 
 Health check: `docker-healthcheck.js` from the image, which calls `/healthz`,
 on upstream's compose timings.
@@ -32,17 +30,14 @@ on upstream's compose timings.
 | `OPENCLAW_GATEWAY_TOKEN` | — | Control UI login and API/WebSocket key |
 | `OPENCLAW_PUBLIC_ORIGIN` | — | Public origin, e.g. `https://openclaw.example.com` |
 | `OPENCLAW_TRUSTED_PROXIES` | `10.0.0.0/16` | Range the reverse proxy connects from |
-| `OPENROUTER_API_KEY` | empty | Model provider |
-| `ANTHROPIC_API_KEY` | empty | Model provider |
-| `OPENAI_API_KEY` | empty | Model provider |
+| `LITELLM_BASE_URL` | — | Base URL of the OpenAI-compatible model proxy, ending in `/v1` |
+| `LITELLM_API_KEY` | — | API key for that proxy |
 | `TZ` | `Asia/Ho_Chi_Minh` | Timezone for logs and schedules |
-| Other provider keys, `AWS_*` | optional | Additional model providers |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`, `SLACK_*` | optional | Chat channels |
 
 `OPENCLAW_GATEWAY_TOKEN` is required: the gateway binds to all interfaces, and
-the token is what keeps the Control UI and API closed. Provider and channel
-keys are read from the environment, so the provider set is changed by
-uncommenting lines.
+the token is what keeps the Control UI and API closed. Channel tokens are
+read from the environment when their lines are uncommented.
 
 `NODE_COMPILE_CACHE` and `OPENCLAW_NO_RESPAWN=1` are the values `doctor`
 recommends on ARM and small Linux hosts: a compile cache that speeds up
@@ -71,7 +66,8 @@ port, and the two reverse-proxy settings from upstream's gateway reference,
 `publicOrigin` and `trustedProxies`, as `${VAR}` references that OpenClaw
 resolves from the environment at load. The image's start-up `doctor --fix`
 keeps the references when it rewrites the file. Without `gateway.mode` a
-fresh volume crash-loops.
+fresh volume crash-loops. The seed also carries the model settings described under
+Models.
 
 The seed applies only to a fresh volume. Editing `openclaw.json` in the
 repository later changes nothing for an existing deployment; change the live
@@ -79,13 +75,27 @@ config instead.
 
 ## Models
 
-The default model is an OpenAI model reached through a ChatGPT (Codex) OAuth
-login, stored in the state volume, so it needs no `OPENAI_API_KEY`.
-The Anthropic and OpenAI keys stay available for a deployment that wants
-those providers, and are left empty here.
-`agents.defaults.model.fallbacks` is `["openrouter/free"]`: when the primary
-fails, OpenClaw falls back to OpenRouter's free router, which is why
-`OPENROUTER_API_KEY` is set.
+Every model call goes through one OpenAI-compatible proxy, through OpenClaw's
+built-in `litellm` provider. `openclaw.json` points the provider at
+`${LITELLM_BASE_URL}` and reads its key from `LITELLM_API_KEY` as an env
+SecretRef. The key is not saved as an auth profile: stored profiles outrank
+the environment, so a saved one would keep winning after the variable changes.
+
+The models are the proxy's aliases, so a model change in the proxy needs no
+change here:
+
+| Setting | Model | Used for |
+| --- | --- | --- |
+| `agents.defaults.model` | `litellm/auto` | Chat, with no fallbacks: the proxy has its own |
+| `agents.defaults.utilityModel` | `litellm/auto` | Titles, summaries and other short internal tasks |
+| `agents.defaults.imageModel` | `litellm/vision` | Image input; `auto` is declared text-only so images go here |
+| `memory.search` | `embedding` | Memory embeddings, with batch requests off |
+
+`modelPolicy.allow` is `["litellm/*"]`, and the other model-provider plugins
+(`openai`, `codex`, `openrouter`, `perplexity`, `anthropic`,
+`vercel-ai-gateway`) are disabled. `web_search` therefore has no provider.
+`contextWindow` and `maxTokens` are conservative values, since the aliases
+can land on different models.
 
 ## Storage
 
