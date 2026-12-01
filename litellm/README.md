@@ -18,8 +18,8 @@ Health check: `GET /health/liveliness`, also the compose healthcheck.
 
 ## Models
 
-`config.yaml` holds the model list, the `model_group_alias` routing and the
-proxy settings. The `Dockerfile` copies it to `/app/config.yaml`, so editing it
+`config.yaml` holds the model list, the `auto` alias and its fallbacks, and
+the proxy settings. The `Dockerfile` copies it to `/app/config.yaml`, so editing it
 rebuilds and redeploys the service.
 
 It is built into the image rather than bind-mounted because Coolify does not
@@ -42,17 +42,20 @@ A model whose free access ends is dropped rather than kept as a paid entry.
 Entries that share a `model_name` are load-balanced, so the same model on a
 second provider can join a group to absorb rate limits.
 
-`model_group_alias` has one entry, `default`, pointing at `openrouter-free`,
-OpenRouter's router over its free models. Clients that do not care which model
-answers ask for `default`. OpenRouter counts free requests per account across
-all `:free` models (1,000 a day once the account has bought credits), so free
-OpenRouter entries share one budget.
+`auto` is the one model clients ask for when they do not pick one: a
+`model_group_alias` pointing at the strongest free model with reliable tool
+calls, now `nemotron-3-ultra`. Its `fallbacks` rule is keyed on `auto` itself;
+LiteLLM does not apply a rule keyed on the target group to requests that came
+in through the alias. When it fails, `auto` falls back to `nemotron-3.5-super-vl`,
+`gemma-4-26b-a4b-it`, `gemma-4-31b-it` and last `openrouter-free`, OpenRouter's
+router over any free model, whose answers vary in quality. Changing the
+flagship means changing the alias line only; clients keep asking for `auto`.
 
-Free models are often rate-limited upstream. `allowed_fails: 3` and
-`cooldown_time: 60` take a failing deployment out of rotation for a minute,
-and `fallbacks` retries `openrouter-free` on `nemotron-3-ultra`,
-`gemma-4-31b-it` and `gemma-4-26b-a4b-it`, separate OpenRouter free models
-with their own upstream providers.
+OpenRouter counts free requests per account across all `:free` models (1,000
+a day once the account has bought credits), so free OpenRouter entries share
+one budget. Free models are often rate-limited upstream: `allowed_fails: 3`
+and `cooldown_time: 60` take a failing deployment out of rotation for a
+minute.
 
 Models can also be added in the admin UI. `STORE_MODEL_IN_DB` keeps those in
 PostgreSQL, so they survive a redeploy without touching the file.
@@ -64,7 +67,7 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `LITELLM_MASTER_KEY` | — | Admin API key; must start with `sk-` |
 | `UI_USERNAME` / `UI_PASSWORD` | `admin` / — | Admin UI login |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `litellm` / — / `litellm` | Database credentials, read by both containers |
-| `OPENROUTER_API_KEY` | empty | OpenRouter models, including `openrouter-free`, the alias target |
+| `OPENROUTER_API_KEY` | empty | Every chat model, including `auto` |
 | `GEMINI_API_KEY` | empty | `gemini-embedding-001` |
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |

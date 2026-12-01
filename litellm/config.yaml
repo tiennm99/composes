@@ -40,13 +40,14 @@ general_settings:
   store_prompts_in_spend_logs: false
 
 router_settings:
+  # Default model for clients that do not pick one.
   model_group_alias:
-    default: openrouter-free
+    auto: nemotron-3-ultra
   # Cooldown and fallbacks for rate-limited free models.
   allowed_fails: 3
   cooldown_time: 60
   fallbacks:
-    - openrouter-free: ["nemotron-3-ultra", "gemma-4-31b-it", "gemma-4-26b-a4b-it"]
+    - auto: ["nemotron-3.5-super-vl", "gemma-4-26b-a4b-it", "gemma-4-31b-it", "openrouter-free"]
   redis_host: os.environ/REDIS_HOST
   redis_port: os.environ/REDIS_PORT
   redis_password: os.environ/REDIS_PASSWORD
