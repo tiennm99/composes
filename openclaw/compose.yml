@@ -20,8 +20,8 @@ services:
       - OPENCLAW_NO_RESPAWN=1
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - TZ=${TZ:-Asia/Ho_Chi_Minh}
-      # - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       # - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       # - XAI_API_KEY=${XAI_API_KEY:-}
       # - GROQ_API_KEY=${GROQ_API_KEY:-}

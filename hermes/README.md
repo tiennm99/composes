@@ -99,16 +99,17 @@ into the running turn. `/busy <mode>` in chat changes it too.
 
 ## Model fallback
 
-When the primary provider fails, Hermes falls back to Claude through the
-Anthropic API. `/opt/data/config.yaml` holds the chain:
+The primary model runs through the `openai-codex` provider, a ChatGPT (Codex)
+OAuth login stored in `/opt/data/auth.json`. When it fails, Hermes falls back
+to OpenRouter's free router. `/opt/data/config.yaml` holds the chain:
 
 ```yaml
 fallback_providers:
-  - provider: anthropic
-    model: claude-sonnet-5-5
+  - provider: openrouter
+    model: openrouter/free
 ```
 
-`ANTHROPIC_API_KEY` sits in `/opt/data/.env`, like the other provider keys.
+`OPENROUTER_API_KEY` sits in `/opt/data/.env`, like the other provider keys.
 `agent.api_max_retries` is `1`, so a failing primary hands over after one
 retry instead of upstream's default three. `hermes fallback list`, `add` and
 `remove` manage the chain; both settings live in the volume, so a gateway

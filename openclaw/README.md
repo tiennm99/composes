@@ -34,6 +34,7 @@ on upstream's compose timings.
 | `OPENCLAW_TRUSTED_PROXIES` | `10.0.0.0/16` | Range the reverse proxy connects from |
 | `OPENROUTER_API_KEY` | empty | Model provider |
 | `ANTHROPIC_API_KEY` | empty | Model provider |
+| `OPENAI_API_KEY` | empty | Model provider |
 | `TZ` | `Asia/Ho_Chi_Minh` | Timezone for logs and schedules |
 | Other provider keys, `AWS_*` | optional | Additional model providers |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`, `SLACK_*` | optional | Chat channels |
@@ -75,6 +76,16 @@ fresh volume crash-loops.
 The seed applies only to a fresh volume. Editing `openclaw.json` in the
 repository later changes nothing for an existing deployment; change the live
 config instead.
+
+## Models
+
+The default model is an OpenAI model reached through a ChatGPT (Codex) OAuth
+login, stored in the state volume, so it needs no `OPENAI_API_KEY`.
+The Anthropic and OpenAI keys stay available for a deployment that wants
+those providers, and are left empty here.
+`agents.defaults.model.fallbacks` is `["openrouter/free"]`: when the primary
+fails, OpenClaw falls back to OpenRouter's free router, which is why
+`OPENROUTER_API_KEY` is set.
 
 ## Storage
 
