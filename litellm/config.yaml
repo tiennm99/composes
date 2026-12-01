@@ -1,74 +1,51 @@
 model_list:
-  - model_name: kimi-k3-free
-    litellm_params:
-      model: openai/moonshotai/kimi-k3-free
-      api_base: https://api.tokenrouter.com/v1
-      api_key: os.environ/TOKENROUTER_API_KEY
+  # Free models only; entries sharing a model_name are load-balanced.
 
-  - model_name: glm-5.3-flash-free
-    litellm_params:
-      model: openai/z-ai/glm-5.3-flash-free
-      api_base: https://api.orcarouter.ai/v1
-      api_key: os.environ/ORCAROUTER_API_KEY
-
-  - model_name: kimi-for-coding
-    litellm_params:
-      model: anthropic/kimi-for-coding
-      api_base: https://api.kimi.com/coding
-      api_key: os.environ/KIMI_API_KEY
-
-  - model_name: MiniMax-M3
-    litellm_params:
-      model: minimax/MiniMax-M3
-      api_key: os.environ/MINIMAX_API_KEY
-
-  - model_name: gemma-4-31b-it:free
-    litellm_params:
-      model: openrouter/google/gemma-4-31b-it:free
-      api_key: os.environ/OPENROUTER_API_KEY
-
+  # OpenRouter free models.
   - model_name: openrouter-free
     litellm_params:
       model: openrouter/openrouter/free
       api_key: os.environ/OPENROUTER_API_KEY
 
-  - model_name: orcarouter-free
+  - model_name: nemotron-3-ultra
     litellm_params:
-      model: openai/orcarouter/free
-      api_base: https://api.orcarouter.ai/v1
-      api_key: os.environ/ORCAROUTER_API_KEY
+      model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+      api_key: os.environ/OPENROUTER_API_KEY
 
-  - model_name: kilo-free
+  - model_name: nemotron-3-ultra
     litellm_params:
-      model: openai/kilo-auto/free
-      api_base: https://api.kilo.ai/api/gateway
-      api_key: os.environ/KILO_API_KEY
+      model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b
+      api_key: os.environ/NVIDIA_API_KEY
 
-  - model_name: deepseek-v4-flash-free
+  - model_name: nemotron-3.5-super-vl
     litellm_params:
-      model: openai/deepseek-v4-flash-free
-      api_base: https://opencode.ai/zen/v1
-      api_key: os.environ/OPENCODE_API_KEY
+      model: openrouter/nvidia/nemotron-3.5-super-vl:free
+      api_key: os.environ/OPENROUTER_API_KEY
 
-  - model_name: glm4.7
+  - model_name: ernie-5.5-flash
     litellm_params:
-      model: nvidia_nim/z-ai/glm4.7
-      api_key: os.environ/NVIDIA_NIM_API_KEY
+      model: openrouter/baidu/ernie-5.5-flash-preview:free
+      api_key: os.environ/OPENROUTER_API_KEY
 
-  - model_name: gemini-embedding-001
+  - model_name: gemma-4-31b-it
     litellm_params:
-      model: gemini/gemini-embedding-001
-      api_key: os.environ/GEMINI_API_KEY
-      dimensions: 1536
-
-  - model_name: gemini-2.5-flash
-    litellm_params:
-      model: gemini/gemini-2.5-flash
-      api_key: os.environ/GEMINI_API_KEY
+      model: openrouter/google/gemma-4-31b-it:free
+      api_key: os.environ/OPENROUTER_API_KEY
 
   - model_name: gemma-4-31b-it
     litellm_params:
       model: gemini/gemma-4-31b-it
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Gemini API free tier.
+  # - model_name: gemini-3.8-flash
+  #   litellm_params:
+  #     model: gemini/gemini-3.8-flash
+  #     api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3.5-flash-lite
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
       api_key: os.environ/GEMINI_API_KEY
 
   - model_name: gemma-4-26b-a4b-it
@@ -76,34 +53,62 @@ model_list:
       model: gemini/gemma-4-26b-a4b-it
       api_key: os.environ/GEMINI_API_KEY
 
-  # - model_name: gemini/*
-  #   litellm_params:
-  #     model: gemini/*
-  #     api_key: os.environ/GEMINI_API_KEY
-
-  - model_name: gemma4:31b-cloud
+  - model_name: gemini-embedding-001
     litellm_params:
-      model: ollama/gemma4:31b-cloud
-      api_base: https://ollama.com
-      api_key: os.environ/OLLAMA_API_KEY
+      model: gemini/gemini-embedding-001
+      api_key: os.environ/GEMINI_API_KEY
+      dimensions: 1536
+
+  # NVIDIA NIM free developer access.
+  - model_name: kimi-k3.1-pro
+    litellm_params:
+      model: nvidia_nim/moonshotai/kimi-k3.1-pro
+      api_key: os.environ/NVIDIA_API_KEY
+
+  # TokenRouter free tier.
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: openai/deepseek/deepseek-v4.1-flash-1017-free
+      api_base: https://api.tokenrouter.com/v1
+      api_key: os.environ/TOKENROUTER_API_KEY
+
+  # Cloudflare Workers AI free allowance.
+  - model_name: glm-4.7-flash
+    litellm_params:
+      model: cloudflare/@cf/zai-org/glm-4.7-flash
+      api_key: os.environ/CLOUDFLARE_API_TOKEN
+      account_id: os.environ/CLOUDFLARE_ACCOUNT_ID
+
+  - model_name: qwen3.8-27b
+    litellm_params:
+      model: cloudflare/@cf/qwen/qwen3.8-27b
+      api_key: os.environ/CLOUDFLARE_API_TOKEN
+      account_id: os.environ/CLOUDFLARE_ACCOUNT_ID
+
+  # Optional free providers; each needs its key line in compose.yml.
+
+  # - model_name: deepseek-v4.1-flash
+  #   litellm_params:
+  #     model: openai/deepseek/deepseek-v4.1-flash-free
+  #     api_base: https://api.orcarouter.ai/v1
+  #     api_key: os.environ/ORCAROUTER_API_KEY
+
+  # - model_name: glm-5.3-flash
+  #   litellm_params:
+  #     model: openai/z-ai/glm-5.3-flash-free
+  #     api_base: https://api.orcarouter.ai/v1
+  #     api_key: os.environ/ORCAROUTER_API_KEY
+
+  # - model_name: kilo-free
+  #   litellm_params:
+  #     model: openai/kilo-auto/free
+  #     api_base: https://api.kilo.ai/api/gateway
+  #     api_key: os.environ/KILO_API_KEY
 
   # - model_name: glm-4.7-flash
   #   litellm_params:
-  #     model: cloudflare/@cf/zai-org/glm-4.7-flash
-  #     api_key: os.environ/CLOUDFLARE_API_KEY
-  #     account_id: os.environ/CLOUDFLARE_ACCOUNT_ID
-
-  # - model_name: deepseek-v4-pro
-  #   litellm_params:
-  #     model: openai/deepseek-v4-pro
-  #     api_base: https://opencode.ai/zen/go/v1
-  #     api_key: os.environ/OPENCODE_API_KEY
-
-  # - model_name: qwen3.7-max
-  #   litellm_params:
-  #     model: anthropic/qwen3.7-max
-  #     api_base: https://opencode.ai/zen/go/v1
-  #     api_key: os.environ/OPENCODE_API_KEY
+  #     model: zai/glm-4.7-flash
+  #     api_key: os.environ/ZAI_API_KEY
 
 general_settings:
   proxy_batch_write_at: 60
@@ -112,9 +117,12 @@ general_settings:
 
 router_settings:
   model_group_alias:
-    opencode: openrouter-free
-    openclaw: openrouter-free
-    hermes: openrouter-free
+    default: openrouter-free
+  # Cooldown and fallbacks for rate-limited free models.
+  allowed_fails: 3
+  cooldown_time: 60
+  fallbacks:
+    - openrouter-free: ["nemotron-3-ultra", "deepseek-v4.1-flash", "gemini-3.5-flash-lite"]
   redis_host: os.environ/REDIS_HOST
   redis_port: os.environ/REDIS_PORT
   redis_password: os.environ/REDIS_PASSWORD

@@ -9,9 +9,9 @@ logs, and `cache` (Redis) for the response cache.
 
 ## Setup
 
-1. Set `LITELLM_MASTER_KEY`, `UI_PASSWORD`, `POSTGRES_PASSWORD`,
-   `OPENROUTER_API_KEY` and `GEMINI_API_KEY`. Uncomment any other provider key
-   whose models you use, in both `compose.yml` and the environment.
+1. Set `LITELLM_MASTER_KEY`, `UI_PASSWORD`, `POSTGRES_PASSWORD` and the
+   provider keys `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `NVIDIA_API_KEY`,
+   `TOKENROUTER_API_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 2. Map the domain to port `4000` and deploy. Prisma migrations run on start.
 3. Open `/ui` and log in with `UI_USERNAME` / `UI_PASSWORD`.
 
@@ -28,6 +28,29 @@ place repository files beside the compose file it runs: a `./config.yaml` bind
 mount finds nothing there, and Docker mounts an empty directory in its place. Every provider key in it is an `os.environ/` reference,
 so the file carries no secrets.
 
+Every model in the list is free to call. A provider whose free model is
+retired or starts charging is dropped rather than kept as a paid entry.
+Entries that share a `model_name` (`nemotron-3-ultra` on OpenRouter and NVIDIA
+NIM, `gemma-4-31b-it` on OpenRouter and Gemini) form one group, so a rate limit
+on one provider is absorbed by the other.
+
+`model_group_alias` has one entry, `default`, pointing at `openrouter-free`,
+OpenRouter's router over its free models. Clients that do not care which model
+answers ask for `default`. OpenRouter counts free requests per account across
+all `:free` models (1,000 a day once the account has bought credits), so free
+OpenRouter entries share one budget.
+
+Free models are often rate-limited upstream. `allowed_fails: 3` and
+`cooldown_time: 60` take a failing deployment out of rotation for a minute,
+and `fallbacks` retries `openrouter-free` on `nemotron-3-ultra`,
+`deepseek-v4.1-flash` and `gemini-3.5-flash-lite`, all free and on other
+providers.
+
+`gemini-3.8-flash` is commented out: on the free tier it answered every call
+with 503 "high demand". The other commented-out entries (OrcaRouter, Kilo,
+Z.ai) are free models whose provider is optional; enable one by uncommenting it together with its key in
+`compose.yml`.
+
 Models can also be added in the admin UI. `STORE_MODEL_IN_DB` keeps those in
 PostgreSQL, so they survive a redeploy without touching the file.
 
@@ -40,11 +63,13 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `litellm` / — / `litellm` | Database credentials, read by both containers |
 | `OPENROUTER_API_KEY` | empty | OpenRouter models, including `openrouter-free`, the alias target |
 | `GEMINI_API_KEY` | empty | Gemini chat models and `gemini-embedding-001` |
+| `NVIDIA_API_KEY` | empty | NVIDIA NIM models (`kimi-k3.1-pro`, one `nemotron-3-ultra` deployment) |
+| `TOKENROUTER_API_KEY` | empty | `deepseek-v4.1-flash` |
+| `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` | empty | Workers AI models (`glm-4.7-flash`, `qwen3.8-27b`) |
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |
-| `TOKENROUTER_API_KEY`, `ORCAROUTER_API_KEY`, `KIMI_API_KEY`, `MINIMAX_API_KEY`, `KILO_API_KEY`, `OPENCODE_API_KEY`, `NVIDIA_NIM_API_KEY`, `OLLAMA_API_KEY` | optional | Keys for the other providers in `config.yaml` |
-| `CLOUDFLARE_API_KEY` / `CLOUDFLARE_ACCOUNT_ID` | optional | For the commented-out Cloudflare model |
+| `ORCAROUTER_API_KEY`, `KILO_API_KEY`, `ZAI_API_KEY` | optional | Keys for the commented-out free models in `config.yaml` |
 
 `LITELLM_MASTER_KEY` and `UI_PASSWORD` fail fast if unset: the master key is
 the only thing between the domain and every provider key behind the proxy.
@@ -53,12 +78,11 @@ the only thing between the domain and every provider key behind the proxy.
 layout. Redis runs without a password; it is reachable only on the stack's
 own network.
 
-OpenRouter and Gemini stay active because the rest of this setup leans on
-them: every `model_group_alias` routes to `openrouter-free`, and
-`gemini-embedding-001` serves embeddings. The other providers are optional. An
-unset key disables only the models that reference it — LiteLLM starts and
-passes its health check with every provider key unset — so a provider is
-enabled by uncommenting its line, without touching `config.yaml`.
+Provider keys use the vendor's own variable names (`NVIDIA_API_KEY`,
+`CLOUDFLARE_API_TOKEN`) rather than LiteLLM's defaults (`NVIDIA_NIM_API_KEY`,
+`CLOUDFLARE_API_KEY`); `config.yaml` names each one explicitly with
+`os.environ/`. An unset key disables only the models that reference it; LiteLLM starts and
+passes its health check with every provider key unset.
 
 ## Storage
 
@@ -72,17 +96,13 @@ enabled by uncommenting its line, without touching `config.yaml`.
 The `Dockerfile` builds on `ghcr.io/berriai/litellm-database`, the variant
 with the Prisma client for PostgreSQL built in.
 
-It is pinned to `v1.106.2` by digest instead of the moving `main-stable` tag.
-LiteLLM v1.107.0 (2026-10-21) was a supply-chain compromise: the release was
-built from a lookalike repository, and its PyPI wheels and Docker images carried
-a credential stealer that also dumps the provider keys stored in the proxy
-database. `main-stable`, `main-latest` and `latest` pointed at that image for
-a few hours and were then deleted, so builds against them fail with `not found`.
-Upstream has not yet found how the release was published and advises pinning
-1.106.2, the last release built from the real repository. The digest keeps a
-re-pushed `v1.106.2` tag from changing what gets built. Return to `main-stable`
-once upstream publishes a post-mortem and a release from a pipeline it has
-secured ([BerriAI/litellm#47826](https://github.com/BerriAI/litellm/issues/47826)).
+It tracks `main-stable`. After the v1.107.0 supply-chain compromise
+(2026-10-21) upstream moved its releases to a separate pipeline,
+`BerriAI/project-releaser`, whose images carry SLSA provenance naming
+`https://github.com/BerriAI/litellm` as the source and are signed with cosign
+(the verify command is in each release's notes). Before a deploy that pulls a
+new image, that provenance and the absence of `cook.pth` in site-packages are
+the checks worth running.
 
 `postgres:16-alpine` and `redis:7-alpine` track their major versions. Moving
 PostgreSQL to a new major needs a dump and restore; the data directory does
