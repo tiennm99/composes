@@ -33,10 +33,11 @@ versions are used:
 - **OpenRouter:** models priced at zero in OpenRouter's model list, which are
   the ids ending in `:free`, plus `openrouter/free`. An id or name carrying a
   version tag such as `preview`, `beta`, `alpha`, `exp` or `latest` is left out.
-- **Gemini API:** `gemini-embedding-001` only, which has a free tier. Gemma
-  and the free Gemini chat models are left out: on the free tier they kept
-  answering 503 "high demand", and the Gemini 4 models other than Hydrogen
-  have no free tier at all.
+- **Gemini API:** `gemini-embedding-001` and the text-to-speech models
+  `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts`, all on the free tier.
+  Gemma and the free Gemini chat models are left out: on the free tier they
+  kept answering 503 "high demand". The image and music models, and the
+  Gemini 4 models other than Hydrogen, have no free tier at all.
 
 A model whose free access ends is dropped rather than kept as a paid entry.
 Entries that share a `model_name` are load-balanced, so the same model on a
@@ -50,6 +51,13 @@ in through the alias. When it fails, `auto` falls back to `nemotron-3.5-super-vl
 `gemma-4-26b-a4b-it`, `gemma-4-31b-it` and last `openrouter-free`, OpenRouter's
 router over any free model, whose answers vary in quality. Changing the
 flagship means changing the alias line only; clients keep asking for `auto`.
+
+Two more aliases give each other kind of model one default name: `embedding`
+for `gemini-embedding-001` (`/v1/embeddings`) and `tts` for
+`gemini-3.8-flash-tts` (`/v1/audio/speech`), which falls back to
+`gemini-3.8-flash-lite-tts`. Gemini voices are named, such as `Kore`, and the
+output is WAV. The TTS entries carry `model_info.mode: audio_speech` so the
+proxy treats them as speech models.
 
 OpenRouter counts free requests per account across all `:free` models (1,000
 a day once the account has bought credits), so free OpenRouter entries share
@@ -69,7 +77,7 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `UI_USERNAME` / `UI_PASSWORD` | `admin` / — | Admin UI login |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `litellm` / — / `litellm` | Database credentials, read by both containers |
 | `OPENROUTER_API_KEY` | empty | Every chat model, including `auto` |
-| `GEMINI_API_KEY` | empty | `gemini-embedding-001` |
+| `GEMINI_API_KEY` | empty | `embedding` and `tts` models |
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |

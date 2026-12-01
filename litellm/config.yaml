@@ -27,7 +27,21 @@ model_list:
       model: openrouter/google/gemma-4-26b-a4b-it:free
       api_key: os.environ/OPENROUTER_API_KEY
 
-  # Gemini API free tier: embedding only.
+  # Gemini API free tier: embedding and text-to-speech.
+  - model_name: gemini-3.8-flash-tts
+    litellm_params:
+      model: gemini/gemini-3.8-flash-tts
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      mode: audio_speech
+
+  - model_name: gemini-3.8-flash-lite-tts
+    litellm_params:
+      model: gemini/gemini-3.8-flash-lite-tts
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      mode: audio_speech
+
   - model_name: gemini-embedding-001
     litellm_params:
       model: gemini/gemini-embedding-001
@@ -41,14 +55,17 @@ general_settings:
   database_connection_pool_limit: 10
 
 router_settings:
-  # Default model for clients that do not pick one.
+  # Default model per kind, for clients that do not pick one.
   model_group_alias:
     auto: nemotron-3-ultra
+    embedding: gemini-embedding-001
+    tts: gemini-3.8-flash-tts
   # Cooldown and fallbacks for rate-limited free models.
   allowed_fails: 3
   cooldown_time: 60
   fallbacks:
     - auto: ["nemotron-3.5-super-vl", "gemma-4-26b-a4b-it", "gemma-4-31b-it", "openrouter-free"]
+    - tts: ["gemini-3.8-flash-lite-tts"]
   redis_host: os.environ/REDIS_HOST
   redis_port: os.environ/REDIS_PORT
 
