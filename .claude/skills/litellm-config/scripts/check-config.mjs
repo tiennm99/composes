@@ -142,16 +142,21 @@ for (const key of ['fallbacks', 'context_window_fallbacks', 'content_policy_fall
   for (const rule of router[key] ?? cfg.litellm_settings?.[key] ?? []) {
     for (const [from, tos] of Object.entries(rule)) {
       if (!groups.has(from) && !(from in aliases)) err(`${key}: source ${from} is not a model_name`);
+      const alias = aliases[from];
+      const source = groups.get(typeof alias === 'object' ? alias?.model : alias ?? from);
       for (const to of tos) {
         if (!groups.has(to)) err(`${key}: ${from} falls back to missing model_name ${to}`);
         else if (to === from) err(`${key}: ${from} falls back to itself`);
-        else if (groups.get(to).kinds.has('embedding') !== groups.get(from)?.kinds.has('embedding')) {
+        else if (source && groups.get(to).kinds.has('embedding') !== source.kinds.has('embedding')) {
           err(`${key}: ${from} and ${to} are different kinds`);
         }
       }
     }
   }
 }
+
+if (!('auto' in aliases)) err('no auto alias in model_group_alias: clients need one default model');
+else if (!(router.fallbacks ?? []).some((rule) => 'auto' in rule)) err('auto has no fallbacks keyed on the alias');
 
 const compose = readFileSync(composePath, 'utf8');
 const providerRefs = [...envRefs].filter((k) => /_API_KEY$|_TOKEN$|_ACCOUNT_ID$/.test(k));

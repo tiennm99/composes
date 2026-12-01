@@ -31,9 +31,14 @@ prove each one answers before the change ships.
   must be the same model on different providers: never mix chat and
   embedding, never list one deployment twice, and keep embedding
   `dimensions` equal, since clients store vectors of one size.
-- **Routing:** `model_group_alias` keeps one entry, `default` →
-  `openrouter-free`. An alias must not reuse a `model_name`. Every fallback
-  source and target must be an existing `model_name` of the same kind.
+- **Routing:** `auto` is the one default model: the only `model_group_alias`,
+  pointing at the flagship (the strongest free model with reliable tool
+  calls), with `fallbacks` keyed on `auto` and `openrouter-free` last. Key the
+  rule on the alias: LiteLLM ignores a rule keyed on the target group for
+  requests that name the alias (tested on 1.110.4 and 1.111.1). To change the
+  flagship, change the alias line; clients keep asking for `auto`. An alias
+  must not reuse a `model_name`. Every fallback source and target must exist,
+  targets as a `model_name` of the same kind.
 
 ## Free-tier check for Gemini
 
