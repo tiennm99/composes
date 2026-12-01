@@ -92,15 +92,14 @@ single provider in the dashboard. Its base URL and key live in the database,
 the key encrypted, not in `compose.yml`: GoClaw reads embeddings, the media
 tools and per-agent models only from database providers, and an environment
 provider would sit beside it as a second one. Models are the proxy's aliases
-(`auto`, `vision`, `embedding`, `tts`), so changing the model behind an alias
+(`auto`, `vision`, `embedding`), so changing the model behind an alias
 needs no change here.
 
-`config.json` still holds the defaults the database does not cover: the
-pending-message compaction model and the `tts.openai` base URL, model and
-voice the text-to-speech tool starts with. Text-to-speech uses the same proxy
-and key through the OpenAI provider, with `wav` output, since the proxy's
-speech model returns raw audio only. Image, video and music generation tools
-are off: the proxy serves no model for them.
+`config.json` still holds the defaults the database does not cover, such as
+the pending-message compaction model. Text-to-speech uses GoClaw's built-in
+Edge provider (Microsoft's free Edge voices, `vi-VN-HoaiMyNeural`), not the
+proxy: it needs no key and returns MP3, which chat apps play directly. Image,
+video and music generation tools are off: the proxy serves no model for them.
 
 ## Storage
 
