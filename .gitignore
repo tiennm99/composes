@@ -29,3 +29,6 @@ desktop.ini
 
 # Local agent plans and reports
 /plans/
+
+# Dependencies of agent skill scripts
+node_modules/

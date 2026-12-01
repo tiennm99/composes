@@ -1,0 +1,9 @@
+{
+  "name": "litellm-config-check",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "yaml": "^2.8.1"
+  }
+}
