@@ -17,11 +17,12 @@ prove each one answers before the change ships.
   `openrouter.ai/models?max_price=0`). Those ids end in `:free`; the one
   exception is `openrouter/free`, OpenRouter's router over its free models.
   OpenRouter uses no `-free` suffix; that form belongs to other routers.
-- **Gemini, free:** the embedding model (`gemini-embedding-*`) only. Gemma
-  and the free Gemini chat models kept answering 503 "high demand" on the
-  free tier, and most Gemini 4 models have no free tier. Adding another
-  Gemini family means widening `GEMINI_ALLOWED` in the script, after a
-  `--probe` shows it answering.
+- **Gemini, free:** the embedding model (`gemini-embedding-*`) and the
+  text-to-speech models (`*-tts`) only. Gemma and the free Gemini chat models
+  kept answering 503 "high demand" on the free tier, and the image, music and
+  most Gemini 4 models have no free tier. A TTS entry needs
+  `model_info: mode: audio_speech`. Adding another Gemini family means
+  widening `GEMINI_ALLOWED` in the script, after a probe shows it answering.
 - **Stable:** no version tag in the id or display name: `preview`, `beta`,
   `alpha`, `exp`/`experimental`, `rc`, `latest` (a hot-swapped alias),
   `nightly`, `snapshot`, `dev`, `test`, `canary`, `early`. Google's model docs
@@ -31,9 +32,10 @@ prove each one answers before the change ships.
   must be the same model on different providers: never mix chat and
   embedding, never list one deployment twice, and keep embedding
   `dimensions` equal, since clients store vectors of one size.
-- **Routing:** `auto` is the one default model: the only `model_group_alias`,
-  pointing at the flagship (the strongest free model with reliable tool
-  calls), with `fallbacks` keyed on `auto` and `openrouter-free` last. Key the
+- **Routing:** each kind has one default alias in `model_group_alias`: `auto`
+  for chat, `embedding` and `tts`. `auto` points at the flagship (the
+  strongest free model with reliable tool calls), with `fallbacks` keyed on
+  `auto` and `openrouter-free` last; `tts` falls back to the other TTS model. Key the
   rule on the alias: LiteLLM ignores a rule keyed on the target group for
   requests that name the alias (tested on 1.110.4 and 1.111.1). To change the
   flagship, change the alias line; clients keep asking for `auto`. An alias
@@ -80,6 +82,9 @@ Run every command from the repo root. The script is
    `node check-config.mjs --probe openrouter/<id>:free,gemini/<id>` calls each
    one with a tool-call prompt (or an embedding) and reports `200`, `402` (no
    free tier) or the upstream error.
+   For media models, `node .claude/skills/litellm-config/scripts/media-probe.mjs <provider/model> ...`
+   asks for an image, speech (`tts` in the id) or music (`lyria`) and saves
+   what comes back to the system temp folder, under `media-probe/`.
 4. Edit `litellm/config.yaml`. Name a group after the model, without provider
    or `:free` (`gemma-4-31b-it`), so the same model on another provider joins
    it. When a group is removed, drop it from `fallbacks` too, and keep
@@ -88,7 +93,11 @@ Run every command from the repo root. The script is
 5. Static check: `node check-config.mjs` must print `OK`.
 6. Live check: `node check-config.mjs --live` calls every deployment. Fix every
    `ERROR`; a `WARN` for a 429, 503 or timeout is upstream load.
-7. Pushing `litellm/` rebuilds and restarts the Coolify app: say so and wait
+7. Router check: `uvx --with pyyaml --from 'litellm==<deployed version>' python .claude/skills/litellm-config/scripts/router-probe.py`
+   loads the config into LiteLLM's own Router and calls `auto`, `embedding`
+   and `tts` the way the proxy does, fallbacks included. It is Python because
+   only LiteLLM's SDK can show how LiteLLM routes.
+8. Pushing `litellm/` rebuilds and restarts the Coolify app: say so and wait
    for a yes. After it deploys, check `/model/info` and one call through the
    proxy.
 

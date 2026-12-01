@@ -39,7 +39,17 @@ const UNSTABLE = new Set([
   'preview', 'beta', 'alpha', 'exp', 'experimental', 'rc', 'latest',
   'nightly', 'snapshot', 'dev', 'test', 'canary', 'early',
 ]);
-const GEMINI_ALLOWED = [/^gemini-embedding-/];
+const GEMINI_ALLOWED = [/^gemini-embedding-/, /-tts$/];
+
+/**
+ * The kind of model an id names: embedding, speech (text-to-speech) or chat.
+ * @param {string} model
+ */
+function kindOf(model) {
+  if (/embedding/.test(model)) return 'embedding';
+  if (/-tts$/.test(model)) return 'speech';
+  return 'chat';
+}
 const PROVIDERS = ['openrouter/', 'gemini/'];
 
 const errors = [];
@@ -94,7 +104,10 @@ for (const entry of list) {
   for (const v of Object.values(p)) {
     if (typeof v === 'string' && v.startsWith('os.environ/')) envRefs.add(v.slice('os.environ/'.length));
   }
-  const kind = /embedding/.test(model) ? 'embedding' : 'chat';
+  const kind = kindOf(model);
+  if (kind === 'speech' && entry.model_info?.mode !== 'audio_speech') {
+    err(`${name}: text-to-speech model needs model_info.mode: audio_speech`);
+  }
   const g = groups.get(name) ?? { kinds: new Set(), models: [], dims: new Set() };
   if (g.models.includes(model)) err(`${name}: deployment ${model} is listed twice`);
   g.kinds.add(kind);
@@ -120,14 +133,14 @@ for (const entry of list) {
     if (bad.length) err(`${name}: ${id} is not stable (${bad.join(', ')})`);
     if (m.expiration_date) warn(`${name}: ${id} expires on ${m.expiration_date}`);
   } else {
-    if (!GEMINI_ALLOWED.some((re) => re.test(id))) err(`${name}: ${id} is not an embedding model`);
+    if (!GEMINI_ALLOWED.some((re) => re.test(id))) err(`${name}: ${id} is not an embedding or text-to-speech model`);
     const bad = unstableTokens(id);
     if (bad.length) err(`${name}: ${id} is not stable (${bad.join(', ')})`);
   }
 }
 
 for (const [name, g] of groups) {
-  if (g.kinds.size > 1) err(`${name}: mixes chat and embedding deployments`);
+  if (g.kinds.size > 1) err(`${name}: mixes ${[...g.kinds].join(' and ')} deployments`);
   if (g.dims.size > 1) err(`${name}: embedding deployments disagree on dimensions`);
 }
 
@@ -147,7 +160,7 @@ for (const key of ['fallbacks', 'context_window_fallbacks', 'content_policy_fall
       for (const to of tos) {
         if (!groups.has(to)) err(`${key}: ${from} falls back to missing model_name ${to}`);
         else if (to === from) err(`${key}: ${from} falls back to itself`);
-        else if (source && groups.get(to).kinds.has('embedding') !== source.kinds.has('embedding')) {
+        else if (source && [...groups.get(to).kinds].join() !== [...source.kinds].join()) {
           err(`${key}: ${from} and ${to} are different kinds`);
         }
       }
@@ -224,9 +237,13 @@ async function live(list) {
     const id = model.slice(7);
     const base = `https://generativelanguage.googleapis.com/v1beta/models/${id}`;
     const embed = /embedding/.test(id);
+    const speech = kindOf(id) === 'speech';
     const body = embed
       ? { content: { parts: [{ text: 'hi' }] }, ...(p.dimensions ? { outputDimensionality: p.dimensions } : {}) }
-      : { contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ functionDeclarations: [tool] }] };
+      : speech
+        ? { contents: [{ role: 'user', parts: [{ text: 'Say: hello.' }] }],
+          generationConfig: { responseModalities: ['AUDIO'] } }
+        : { contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ functionDeclarations: [tool] }] };
     const r = await fetch(`${base}:${embed ? 'embedContent' : 'generateContent'}`, {
       method: 'POST',
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
@@ -237,6 +254,10 @@ async function live(list) {
     if (r.ok) {
       if (embed) return [200, `dim ${j.embedding?.values?.length}`];
       const parts = j.candidates?.[0]?.content?.parts ?? [];
+      if (speech) {
+        const audio = parts.find((x) => x.inlineData)?.inlineData;
+        return audio ? [200, `audio ${audio.mimeType}, ${Math.round((audio.data.length * 3) / 4 / 1024)} KiB`] : [200, 'no audio'];
+      }
       return [200, parts.some((x) => x.functionCall) ? 'tool_call' : 'text'];
     }
     const e = j.error ?? {};
