@@ -13,7 +13,7 @@ on port `9119`.
 ## Setup
 
 1. Set `HERMES_DASHBOARD_PUBLIC_URL`, `HERMES_DASHBOARD_PASSWORD`,
-   `HERMES_DASHBOARD_SECRET`, `OPENAI_BASE_URL` and `OPENAI_API_KEY`.
+   `HERMES_DASHBOARD_SECRET`, `LITELLM_BASE_URL` and `LITELLM_API_KEY`.
 2. Map the domain to port `9119` and deploy.
 3. Copy the model endpoint into the profile and point the model at it, as
    described under Model endpoint.
@@ -25,8 +25,8 @@ on port `9119`.
 | `HERMES_DASHBOARD_PUBLIC_URL` | — | Full public URL, e.g. `https://hermes.example.com` |
 | `HERMES_DASHBOARD_USERNAME` / `HERMES_DASHBOARD_PASSWORD` | `hermes` / — | Dashboard login |
 | `HERMES_DASHBOARD_SECRET` | — | Signs dashboard sessions |
-| `OPENAI_BASE_URL` | — | Base URL of the OpenAI-compatible model proxy, ending in `/v1` |
-| `OPENAI_API_KEY` | — | API key for that proxy |
+| `LITELLM_BASE_URL` | — | Base URL of the OpenAI-compatible model proxy, ending in `/v1` |
+| `LITELLM_API_KEY` | — | API key for that proxy |
 
 The dashboard refuses to start on a non-loopback bind without an auth
 provider, so the password is required. The username/password provider is the
@@ -106,13 +106,15 @@ here.
 
 The gateway runs with `multiplex_profiles` on, and in that mode provider keys
 and `${VAR}` references resolve only from the profile's `/opt/data/.env`,
-never from the container environment. `OPENAI_BASE_URL` and `OPENAI_API_KEY`
+never from the container environment. `LITELLM_BASE_URL` and `LITELLM_API_KEY`
 are therefore passed from the environment and then copied into that file,
-where they sit together, from a shell in the container as the `hermes` user:
+where they sit together, from a shell in the container as the `hermes` user.
+They are not named `OPENAI_*`: Hermes reads `OPENAI_API_KEY` as the key of
+its built-in OpenAI API provider and would list that provider in `hermes model`.
 
 ```sh
-/opt/hermes/.venv/bin/hermes config set OPENAI_BASE_URL "$OPENAI_BASE_URL"
-/opt/hermes/.venv/bin/hermes config set OPENAI_API_KEY "$OPENAI_API_KEY"
+/opt/hermes/.venv/bin/hermes config set LITELLM_BASE_URL "$LITELLM_BASE_URL"
+/opt/hermes/.venv/bin/hermes config set LITELLM_API_KEY "$LITELLM_API_KEY"
 ```
 
 The file's copy wins, so rotating either value means updating both the
@@ -124,9 +126,9 @@ environment and the file, then running
 | Setting | Value | Used for |
 | --- | --- | --- |
 | `model.provider` / `model.default` | `custom` / `auto` | Chat, and the auxiliary tasks (titles, compression) that follow it |
-| `model.base_url` / `model.key_env` | `${OPENAI_BASE_URL}` / `OPENAI_API_KEY` | The proxy and its key |
+| `model.base_url` / `model.key_env` | `${LITELLM_BASE_URL}` / `LITELLM_API_KEY` | The proxy and its key |
 | `model.context_length` | `200000` | The smallest window among the models behind `auto` |
-| `auxiliary.vision.base_url` / `auxiliary.vision.model` | `${OPENAI_BASE_URL}` / `vision` | Image input; the key falls back to `OPENAI_API_KEY` |
+| `auxiliary.vision.base_url` / `auxiliary.vision.key_env` / `auxiliary.vision.model` | `${LITELLM_BASE_URL}` / `LITELLM_API_KEY` / `vision` | Image input |
 
 `fallback_providers` is empty, since the proxy has its own fallbacks, and
 `auth.adopt_external_logins` is `false`, so Hermes does not pick up an outside
