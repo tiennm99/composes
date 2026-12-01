@@ -12,11 +12,11 @@ on port `9119`.
 
 ## Setup
 
-1. Set `HERMES_DASHBOARD_PUBLIC_URL`, `HERMES_DASHBOARD_PASSWORD` and
-   `HERMES_DASHBOARD_SECRET`.
+1. Set `HERMES_DASHBOARD_PUBLIC_URL`, `HERMES_DASHBOARD_PASSWORD`,
+   `HERMES_DASHBOARD_SECRET`, `OPENAI_BASE_URL` and `OPENAI_API_KEY`.
 2. Map the domain to port `9119` and deploy.
-3. Open the domain, log in with `HERMES_DASHBOARD_USERNAME` /
-   `HERMES_DASHBOARD_PASSWORD`, and add a model provider under Config.
+3. Copy the model endpoint into the profile and point the model at it, as
+   described under Model endpoint.
 
 ## Environment
 
@@ -25,7 +25,8 @@ on port `9119`.
 | `HERMES_DASHBOARD_PUBLIC_URL` | — | Full public URL, e.g. `https://hermes.example.com` |
 | `HERMES_DASHBOARD_USERNAME` / `HERMES_DASHBOARD_PASSWORD` | `hermes` / — | Dashboard login |
 | `HERMES_DASHBOARD_SECRET` | — | Signs dashboard sessions |
-| `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` | optional | Provider keys passed from the environment |
+| `OPENAI_BASE_URL` | — | Base URL of the OpenAI-compatible model proxy, ending in `/v1` |
+| `OPENAI_API_KEY` | — | API key for that proxy |
 
 The dashboard refuses to start on a non-loopback bind without an auth
 provider, so the password is required. The username/password provider is the
@@ -41,8 +42,7 @@ bytes (base64, hex, or raw text), or the password provider does not load and
 the dashboard refuses to start; `openssl rand -hex 32` is long enough.
 
 Hermes loads `/opt/data/.env` over the process environment, so a key set in
-both takes the file's value. Provider keys are commented out because upstream
-keeps them in that file, written from the dashboard.
+both takes the file's value.
 
 ## Chat platforms
 
@@ -97,23 +97,44 @@ followed by a gateway restart. Upstream defaults it to `interrupt`, where the
 new message cancels the running turn. `steer` would instead inject the message
 into the running turn. `/busy <mode>` in chat changes it too.
 
-## Model fallback
+## Model endpoint
 
-The primary model runs through the `openai-codex` provider, a ChatGPT (Codex)
-OAuth login stored in `/opt/data/auth.json`. When it fails, Hermes falls back
-to OpenRouter's free router. `/opt/data/config.yaml` holds the chain:
+Every model call goes to one OpenAI-compatible proxy; no other provider is
+configured, so do not add one from the dashboard's Keys or Config pages. The
+models are the proxy's aliases, so a model change in the proxy needs no change
+here.
 
-```yaml
-fallback_providers:
-  - provider: openrouter
-    model: openrouter/free
+The gateway runs with `multiplex_profiles` on, and in that mode provider keys
+and `${VAR}` references resolve only from the profile's `/opt/data/.env`,
+never from the container environment. `OPENAI_BASE_URL` and `OPENAI_API_KEY`
+are therefore passed from the environment and then copied into that file,
+where they sit together, from a shell in the container as the `hermes` user:
+
+```sh
+/opt/hermes/.venv/bin/hermes config set OPENAI_BASE_URL "$OPENAI_BASE_URL"
+/opt/hermes/.venv/bin/hermes config set OPENAI_API_KEY "$OPENAI_API_KEY"
 ```
 
-`OPENROUTER_API_KEY` sits in `/opt/data/.env`, like the other provider keys.
-`agent.api_max_retries` is `1`, so a failing primary hands over after one
-retry instead of upstream's default three. `hermes fallback list`, `add` and
-`remove` manage the chain; both settings live in the volume, so a gateway
-restart applies them.
+The file's copy wins, so rotating either value means updating both the
+environment and the file, then running
+`/opt/hermes/.venv/bin/hermes gateway restart`.
+
+`/opt/data/config.yaml` points at that pair:
+
+| Setting | Value | Used for |
+| --- | --- | --- |
+| `model.provider` / `model.default` | `custom` / `auto` | Chat, and the auxiliary tasks (titles, compression) that follow it |
+| `model.base_url` / `model.key_env` | `${OPENAI_BASE_URL}` / `OPENAI_API_KEY` | The proxy and its key |
+| `model.context_length` | `200000` | The smallest window among the models behind `auto` |
+| `auxiliary.vision.base_url` / `auxiliary.vision.model` | `${OPENAI_BASE_URL}` / `vision` | Image input; the key falls back to `OPENAI_API_KEY` |
+
+`fallback_providers` is empty, since the proxy has its own fallbacks, and
+`auth.adopt_external_logins` is `false`, so Hermes does not pick up an outside
+CLI login as a provider. Image generation is off (`image_gen` toolset
+disabled), since the proxy has no image model. Text to speech stays on the
+default Edge voice: the proxy's speech model returns only PCM or WAV, while
+Hermes asks for MP3 or Opus. Speech to text stays on the local
+faster-whisper model.
 
 ## Scheduled jobs
 
