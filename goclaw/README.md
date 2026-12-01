@@ -1,12 +1,12 @@
 # goclaw
 
-[GoClaw](https://docs.goclaw.sh) is a multi-tenant AI agent gateway in Go: LLM
+[GoClaw](https://docs.goclaw.sh) is a multi-tenant AI agent gateway in Go: model
 providers, messaging channels (Telegram, Discord, Slack, Zalo, Feishu,
 WhatsApp), agent teams, and a knowledge vault, behind one binary with a
 built-in web dashboard.
 
 Two containers: `goclaw`, and `db` — pgvector, which holds tenants,
-sessions, encrypted provider keys and the semantic memory.
+sessions, the encrypted provider key and the semantic memory.
 
 ## Setup
 
@@ -18,7 +18,9 @@ sessions, encrypted provider keys and the semantic memory.
    ```
 
 2. Map the domain to port `18790` and deploy. Migrations run on start.
-3. Open the domain and use the setup wizard to add an LLM provider key.
+3. Open the domain and add one model provider of type OpenAI-compatible:
+   the proxy's base URL ending in `/v1` and its API key. Point agents,
+   background and compaction models, embeddings and the media tools at it.
 
 Health check: `GET /health`, which the `goclaw` container also polls as its
 compose healthcheck so Coolify can report it healthy. The first check waits 60
@@ -32,9 +34,9 @@ fails fast if unset rather than defaulting to blank: upstream's own compose
 allows an empty token for loopback-only development, which behind a public
 domain would publish the gateway.
 
-`GOCLAW_ENCRYPTION_KEY` encrypts the provider API keys at rest in PostgreSQL
+`GOCLAW_ENCRYPTION_KEY` encrypts the provider API key at rest in PostgreSQL
 (AES-256-GCM). It is required for the same reason, and it must not change once
-keys are stored — every one of them becomes unreadable.
+a key is stored — it becomes unreadable.
 
 Both are the two values upstream's `prepare-env.sh` generates; the script
 itself is not used here.
@@ -59,12 +61,10 @@ start.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GOCLAW_GATEWAY_TOKEN` | — | Bearer token for the API and dashboard |
-| `GOCLAW_ENCRYPTION_KEY` | — | AES-256-GCM key for stored provider keys |
+| `GOCLAW_ENCRYPTION_KEY` | — | AES-256-GCM key for the stored provider key |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `goclaw` | Database credentials, read by both containers |
 | `GOCLAW_AUTO_UPGRADE` | `true` | Apply schema migrations and data hooks on startup |
 | `GOCLAW_OWNER_IDS` | empty | Comma-separated user IDs given the owner role |
-| `GOCLAW_MINIMAX_API_KEY` | optional | MiniMax LLM provider key |
-| `GOCLAW_TTS_MINIMAX_API_KEY` / `GOCLAW_TTS_MINIMAX_GROUP_ID` | optional | MiniMax text-to-speech credentials |
 | `GOCLAW_TRACE_VERBOSE` | optional | Set to `1` to log full LLM request and response bodies |
 
 `GOCLAW_AUTO_UPGRADE` defaults to `true`, the value upstream recommends for
@@ -79,24 +79,34 @@ is an API key from the dashboard, which tops out at admin. Use the same ID the
 person has on their chat channel, so their chats and the dashboard belong to
 one user. When set, it replaces `gateway.owner_ids` from `config.json`.
 
-The MiniMax variables are the one case where a provider key comes from the
-environment rather than the dashboard: GoClaw reads them directly for the
-MiniMax provider and its text-to-speech.
-
 `GOCLAW_HOST`, `GOCLAW_PORT`, `GOCLAW_CONFIG` and `GOCLAW_SKILLS_DIR` are set
 in `compose.yml` rather than here — they are properties of this layout, not of
 whoever deploys it. The two paths override image defaults that point outside
 any volume (`/app/config.json`, `/app/skills`), which would drop the
 configuration and every installed skill on redeploy.
 
-Other provider API keys are not variables: they are entered in the dashboard
-and stored encrypted in PostgreSQL.
+## Model provider
+
+Every model call goes through one OpenAI-compatible proxy, registered as a
+single provider in the dashboard. Its base URL and key live in the database,
+the key encrypted, not in `compose.yml`: GoClaw reads embeddings, the media
+tools and per-agent models only from database providers, and an environment
+provider would sit beside it as a second one. Models are the proxy's aliases
+(`auto`, `vision`, `embedding`, `tts`), so changing the model behind an alias
+needs no change here.
+
+`config.json` still holds the defaults the database does not cover: the
+pending-message compaction model and the `tts.openai` base URL, model and
+voice the text-to-speech tool starts with. Text-to-speech uses the same proxy
+and key through the OpenAI provider, with `wav` output, since the proxy's
+speech model returns raw audio only. Image, video and music generation tools
+are off: the proxy serves no model for them.
 
 ## Storage
 
 | Volume | Mount | Holds |
 | --- | --- | --- |
-| `goclaw-data` | `/app/data` | `config.json`, skills, Claude CLI credentials, runtime packages |
+| `goclaw-data` | `/app/data` | `config.json`, skills, runtime packages |
 | `goclaw-workspace` | `/app/workspace` and `/app/.goclaw` | Files the agents work on, and the `goclaw` user's `~/.goclaw` (global skills, CLI config) |
 | `db-data` | `/var/lib/postgresql` | The database |
 
@@ -113,8 +123,8 @@ PostgreSQL 18 images moved `PGDATA` down a level into a version directory, so
 the parent is now the mount point.
 
 The image's own user owns `/app` — `goclaw`, uid 1000, created with `/app` as
-its home. `/app/.claude` is a symlink into `/app/data`, which is how CLI
-credentials survive a recreate.
+its home. `/app/.claude` is a symlink into `/app/data`, so CLI state
+survives a recreate.
 
 ## Networking
 
