@@ -65,6 +65,7 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LITELLM_MASTER_KEY` | — | Admin API key; must start with `sk-` |
+| `LITELLM_SALT_KEY` | — | Encrypts provider credentials stored in the database; never change it once set |
 | `UI_USERNAME` / `UI_PASSWORD` | `admin` / — | Admin UI login |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `litellm` / — / `litellm` | Database credentials, read by both containers |
 | `OPENROUTER_API_KEY` | empty | Every chat model, including `auto` |
@@ -73,12 +74,22 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |
 
-`LITELLM_MASTER_KEY` and `UI_PASSWORD` fail fast if unset: the master key is
-the only thing between the domain and every provider key behind the proxy.
+`LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY` and `UI_PASSWORD` fail fast if
+unset: the master key is the only thing between the domain and every provider
+key behind the proxy. Without a salt key LiteLLM encrypts stored credentials
+with the master key, so rotating the master key would make them unreadable;
+the salt key separates the two. When adding a salt key to a database that
+already holds credentials, set it to the current master key, which keeps them
+readable.
+
+The database keeps keys, budgets and spend, not request errors
+(`disable_error_logs`), so failing free models do not grow it. No metrics
+callbacks are set; add Prometheus or Langfuse only with something that
+collects them.
 
 `REDIS_HOST` and `REDIS_PORT` are fixed in `compose.yml`, as properties of this
-layout. Redis runs without a password; it is reachable only on the stack's
-own network.
+layout. Redis runs without a password, so `config.yaml` passes none; it is
+reachable only on the stack's own network.
 
 `config.yaml` names each provider key explicitly with `os.environ/`. An unset key disables only the models that reference it; LiteLLM starts and
 passes its health check with every provider key unset.

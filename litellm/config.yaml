@@ -36,8 +36,9 @@ model_list:
 
 general_settings:
   proxy_batch_write_at: 60
-  store_model_in_db: true
   store_prompts_in_spend_logs: false
+  disable_error_logs: true
+  database_connection_pool_limit: 10
 
 router_settings:
   # Default model for clients that do not pick one.
@@ -50,35 +51,22 @@ router_settings:
     - auto: ["nemotron-3.5-super-vl", "gemma-4-26b-a4b-it", "gemma-4-31b-it", "openrouter-free"]
   redis_host: os.environ/REDIS_HOST
   redis_port: os.environ/REDIS_PORT
-  redis_password: os.environ/REDIS_PASSWORD
-  enable_pre_call_check: true
 
 litellm_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  check_provider_endpoint: true
   set_verbose: false
   json_logs: true
   log_raw_request_response: false
   # turn_off_message_logging: false
   # redact_user_api_key_info: false
-  service_callback: ["prometheus_system"]
   drop_params: true
   # max_budget: 100
   # budget_duration: 30d
   num_retries: 1
   request_timeout: 120
-  telemetry: false
   cache: true
   cache_params:
     type: redis
     host: os.environ/REDIS_HOST
     port: os.environ/REDIS_PORT
-    password: os.environ/REDIS_PASSWORD
     namespace: "litellm_cache"
     ttl: 600
-  success_callback:
-    # - "langfuse"
-    - "prometheus"
-  failure_callback:
-    # - "langfuse"
-    - "prometheus"

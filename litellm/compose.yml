@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:?required}
+      - LITELLM_SALT_KEY=${LITELLM_SALT_KEY:?required}
       - UI_USERNAME=${UI_USERNAME:-admin}
       - UI_PASSWORD=${UI_PASSWORD:?required}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-litellm}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-litellm}
