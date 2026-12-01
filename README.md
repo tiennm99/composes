@@ -108,7 +108,6 @@ Each links to its own README for variables, ports, and storage.
 | [obsidian](obsidian/README.md) | Obsidian desktop in the browser, from the LinuxServer image |
 | [open-webui](open-webui/README.md) | Open WebUI chat interface for OpenAI-compatible and Ollama providers |
 | [openclaw](openclaw/README.md) | OpenClaw AI agent gateway, with built-in browser automation |
-| [openmausbot](openmausbot/README.md) | OpenMausBot team of AI bots, reached over Tailscale |
 | [orca](orca/README.md) | Orca headless server (`orca serve`) for browser, desktop and mobile clients; not production ready |
 | [owncloud](owncloud/README.md) | ownCloud file sync and share, with MariaDB and Redis |
 | [qbittorrent](qbittorrent/README.md) | qBittorrent with the VueTorrent web UI, from the LinuxServer image |
