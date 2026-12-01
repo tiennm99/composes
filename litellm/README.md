@@ -10,8 +10,7 @@ logs, and `cache` (Redis) for the response cache.
 ## Setup
 
 1. Set `LITELLM_MASTER_KEY`, `UI_PASSWORD`, `POSTGRES_PASSWORD` and the
-   provider keys `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `NVIDIA_API_KEY`,
-   `TOKENROUTER_API_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+   provider keys `OPENROUTER_API_KEY` and `GEMINI_API_KEY`.
 2. Map the domain to port `4000` and deploy. Prisma migrations run on start.
 3. Open `/ui` and log in with `UI_USERNAME` / `UI_PASSWORD`.
 
@@ -28,11 +27,20 @@ place repository files beside the compose file it runs: a `./config.yaml` bind
 mount finds nothing there, and Docker mounts an empty directory in its place. Every provider key in it is an `os.environ/` reference,
 so the file carries no secrets.
 
-Every model in the list is free to call. A provider whose free model is
-retired or starts charging is dropped rather than kept as a paid entry.
-Entries that share a `model_name` (`nemotron-3-ultra` on OpenRouter and NVIDIA
-NIM, `gemma-4-31b-it` on OpenRouter and Gemini) form one group, so a rate limit
-on one provider is absorbed by the other.
+Models come from two providers only, each on its free plan, and only stable
+versions are used:
+
+- **OpenRouter:** models priced at zero in OpenRouter's model list, which are
+  the ids ending in `:free`, plus `openrouter/free`. An id or name carrying a
+  version tag such as `preview`, `beta`, `alpha`, `exp` or `latest` is left out.
+- **Gemini API:** `gemini-embedding-001` only, which has a free tier. Gemma
+  and the free Gemini chat models are left out: on the free tier they kept
+  answering 503 "high demand", and the Gemini 4 models other than Hydrogen
+  have no free tier at all.
+
+A model whose free access ends is dropped rather than kept as a paid entry.
+Entries that share a `model_name` are load-balanced, so the same model on a
+second provider can join a group to absorb rate limits.
 
 `model_group_alias` has one entry, `default`, pointing at `openrouter-free`,
 OpenRouter's router over its free models. Clients that do not care which model
@@ -43,13 +51,8 @@ OpenRouter entries share one budget.
 Free models are often rate-limited upstream. `allowed_fails: 3` and
 `cooldown_time: 60` take a failing deployment out of rotation for a minute,
 and `fallbacks` retries `openrouter-free` on `nemotron-3-ultra`,
-`deepseek-v4.1-flash` and `gemini-3.5-flash-lite`, all free and on other
-providers.
-
-`gemini-3.8-flash` is commented out: on the free tier it answered every call
-with 503 "high demand". The other commented-out entries (OrcaRouter, Kilo,
-Z.ai) are free models whose provider is optional; enable one by uncommenting it together with its key in
-`compose.yml`.
+`gemma-4-31b-it` and `gemma-4-26b-a4b-it`, separate OpenRouter free models
+with their own upstream providers.
 
 Models can also be added in the admin UI. `STORE_MODEL_IN_DB` keeps those in
 PostgreSQL, so they survive a redeploy without touching the file.
@@ -62,14 +65,10 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `UI_USERNAME` / `UI_PASSWORD` | `admin` / — | Admin UI login |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `litellm` / — / `litellm` | Database credentials, read by both containers |
 | `OPENROUTER_API_KEY` | empty | OpenRouter models, including `openrouter-free`, the alias target |
-| `GEMINI_API_KEY` | empty | Gemini chat models and `gemini-embedding-001` |
-| `NVIDIA_API_KEY` | empty | NVIDIA NIM models (`kimi-k3.1-pro`, one `nemotron-3-ultra` deployment) |
-| `TOKENROUTER_API_KEY` | empty | `deepseek-v4.1-flash` |
-| `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` | empty | Workers AI models (`glm-4.7-flash`, `qwen3.8-27b`) |
+| `GEMINI_API_KEY` | empty | `gemini-embedding-001` |
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |
-| `ORCAROUTER_API_KEY`, `KILO_API_KEY`, `ZAI_API_KEY` | optional | Keys for the commented-out free models in `config.yaml` |
 
 `LITELLM_MASTER_KEY` and `UI_PASSWORD` fail fast if unset: the master key is
 the only thing between the domain and every provider key behind the proxy.
@@ -78,10 +77,7 @@ the only thing between the domain and every provider key behind the proxy.
 layout. Redis runs without a password; it is reachable only on the stack's
 own network.
 
-Provider keys use the vendor's own variable names (`NVIDIA_API_KEY`,
-`CLOUDFLARE_API_TOKEN`) rather than LiteLLM's defaults (`NVIDIA_NIM_API_KEY`,
-`CLOUDFLARE_API_KEY`); `config.yaml` names each one explicitly with
-`os.environ/`. An unset key disables only the models that reference it; LiteLLM starts and
+`config.yaml` names each provider key explicitly with `os.environ/`. An unset key disables only the models that reference it; LiteLLM starts and
 passes its health check with every provider key unset.
 
 ## Storage
