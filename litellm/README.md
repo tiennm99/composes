@@ -9,71 +9,38 @@ logs, and `cache` (Redis) for the response cache.
 
 ## Setup
 
-1. Set `LITELLM_MASTER_KEY`, `UI_PASSWORD`, `POSTGRES_PASSWORD` and the
-   provider keys `OPENROUTER_API_KEY` and `GEMINI_API_KEY`.
+1. Set `LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY`, `UI_PASSWORD` and
+   `POSTGRES_PASSWORD`.
 2. Map the domain to port `4000` and deploy. Prisma migrations run on start.
-3. Open `/ui` and log in with `UI_USERNAME` / `UI_PASSWORD`.
+3. Open `/ui`, log in with `UI_USERNAME` / `UI_PASSWORD`, and add models, as
+   described under Config.
 
 Health check: `GET /health/liveliness`, also the compose healthcheck.
 
-## Models
+## Config
 
-`config.yaml` holds the model list, the `auto` alias and its fallbacks, and
-the proxy settings. The `Dockerfile` copies it to `/app/config.yaml`, so editing it
-rebuilds and redeploys the service.
+`config.yaml` holds the proxy settings this stack needs (the Redis cache and
+router state, database write batching) and no models, so the proxy starts
+empty. The `Dockerfile` copies it to `/app/config.yaml`. It is built into the
+image rather than bind-mounted because Coolify does not place repository
+files beside the compose file it runs: a `./config.yaml` bind mount finds
+nothing there, and Docker mounts an empty directory in its place.
 
-It is built into the image rather than bind-mounted because Coolify does not
-place repository files beside the compose file it runs: a `./config.yaml` bind
-mount finds nothing there, and Docker mounts an empty directory in its place. Every provider key in it is an `os.environ/` reference,
-so the file carries no secrets.
+Models and your own settings come in one of these ways:
 
-Models come from two providers only, each on its free plan, and only stable
-versions are used:
+- **Admin UI:** models added at `/ui` are kept in PostgreSQL
+  (`STORE_MODEL_IN_DB`) and survive redeploys.
+- **Content:** put a whole config in `LITELLM_CONFIG`; compose writes it to
+  `/etc/litellm/config.yaml`. Set `LITELLM_CONFIG_PATH` to that path to load
+  it.
+- **Path:** `LITELLM_CONFIG_PATH` selects any config file in the container,
+  such as one you mount yourself. On Coolify the mounted file must already
+  exist on the host.
 
-- **OpenRouter:** models priced at zero in OpenRouter's model list, which are
-  the ids ending in `:free`, plus `openrouter/free`. An id or name carrying a
-  version tag such as `preview`, `beta`, `alpha`, `exp` or `latest` is left out.
-- **Gemini API:** `gemini-embedding-001` and the text-to-speech models
-  `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts`, all on the free tier.
-  Gemma and the free Gemini chat models are left out: on the free tier they
-  kept answering 503 "high demand". The image and music models, and the
-  Gemini 4 models other than Hydrogen, have no free tier at all.
-
-A model whose free access ends is dropped rather than kept as a paid entry.
-Entries that share a `model_name` are load-balanced, so the same model on a
-second provider can join a group to absorb rate limits.
-
-`auto` is the one model clients ask for when they do not pick one: a
-`model_group_alias` pointing at the strongest free model with reliable tool
-calls that answers within the timeout, now `nemotron-3.5-super-vl`. Its
-`fallbacks` rule is keyed on `auto` itself; LiteLLM does not apply a rule keyed
-on the target group to requests that came in through the alias. When it fails,
-`auto` falls back to `gemma-4-26b-a4b-it`, `gemma-4-31b-it` and last
-`openrouter-free`, OpenRouter's router over any free model, whose answers vary
-in quality. Changing the flagship means changing the alias line only; clients
-keep asking for `auto`.
-
-`request_timeout: 60` bounds each attempt, so a hanging model hands over to
-its fallback before Cloudflare's 120-second proxy timeout closes the request.
-A model that keeps needing longer than that for a short answer is dropped.
-
-More aliases give each other kind of model one default name: `vision` for
-image input (`nemotron-3.5-super-vl`, falling back to the two Gemma models,
-which also read images), `embedding` for `gemini-embedding-001`
-(`/v1/embeddings`) and `tts` for
-`gemini-3.8-flash-tts` (`/v1/audio/speech`), which falls back to
-`gemini-3.8-flash-lite-tts`. Gemini voices are named, such as `Kore`, and the
-output is WAV. The TTS entries carry `model_info.mode: audio_speech` so the
-proxy treats them as speech models.
-
-OpenRouter counts free requests per account across all `:free` models (1,000
-a day once the account has bought credits), so free OpenRouter entries share
-one budget. Free models are often rate-limited upstream: `allowed_fails: 3`
-and `cooldown_time: 60` take a failing deployment out of rotation for a
-minute.
-
-Models can also be added in the admin UI. `STORE_MODEL_IN_DB` keeps those in
-PostgreSQL, so they survive a redeploy without touching the file.
+A config given by content or path replaces `config.yaml` whole, so copy the
+cache and router settings into it. Provider keys stay out of the file: name
+them as `os.environ/<NAME>` and set the variable, uncommenting its line in
+`compose.yml`. An unset key disables only the models that reference it.
 
 ## Environment
 
@@ -83,13 +50,12 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `LITELLM_SALT_KEY` | — | Encrypts provider credentials stored in the database; never change it once set |
 | `UI_USERNAME` / `UI_PASSWORD` | `admin` / — | Admin UI login |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `litellm` / — / `litellm` | Database credentials, read by both containers |
-| `OPENROUTER_API_KEY` | empty | Every chat model, including `auto` |
-| `GEMINI_API_KEY` | empty | `embedding` and `tts` models |
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |
 | `LITELLM_CONFIG_PATH` | `/app/config.yaml` | Config file LiteLLM loads |
 | `LITELLM_CONFIG` | `model_list: []` | Config content, written to `/etc/litellm/config.yaml` |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | optional | Provider keys the config references |
 
 `LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY` and `UI_PASSWORD` fail fast if
 unset: the master key is the only thing between the domain and every provider
@@ -100,7 +66,7 @@ already holds credentials, set it to the current master key, which keeps them
 readable.
 
 The database keeps keys, budgets and spend, not request errors
-(`disable_error_logs`), so failing free models do not grow it. No metrics
+(`disable_error_logs`), so failing models do not grow it. No metrics
 callbacks are set; add Prometheus or Langfuse only with something that
 collects them.
 
@@ -108,8 +74,8 @@ collects them.
 layout. Redis runs without a password, so `config.yaml` passes none; it is
 reachable only on the stack's own network.
 
-`config.yaml` names each provider key explicitly with `os.environ/`. An unset key disables only the models that reference it; LiteLLM starts and
-passes its health check with every provider key unset.
+LiteLLM starts and passes its health check with no models and every
+provider key unset.
 
 ## Storage
 

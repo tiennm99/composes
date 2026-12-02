@@ -1,47 +1,9 @@
-model_list:
-  # Free models only; entries sharing a model_name are load-balanced.
-
-  # OpenRouter free models.
-  - model_name: openrouter-free
-    litellm_params:
-      model: openrouter/openrouter/free
-      api_key: os.environ/OPENROUTER_API_KEY
-
-  - model_name: nemotron-3.5-super-vl
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3.5-super-vl:free
-      api_key: os.environ/OPENROUTER_API_KEY
-
-  - model_name: gemma-4-31b-it
-    litellm_params:
-      model: openrouter/google/gemma-4-31b-it:free
-      api_key: os.environ/OPENROUTER_API_KEY
-
-  - model_name: gemma-4-26b-a4b-it
-    litellm_params:
-      model: openrouter/google/gemma-4-26b-a4b-it:free
-      api_key: os.environ/OPENROUTER_API_KEY
-
-  # Gemini API free tier: embedding and text-to-speech.
-  - model_name: gemini-3.8-flash-tts
-    litellm_params:
-      model: gemini/gemini-3.8-flash-tts
-      api_key: os.environ/GEMINI_API_KEY
-    model_info:
-      mode: audio_speech
-
-  - model_name: gemini-3.8-flash-lite-tts
-    litellm_params:
-      model: gemini/gemini-3.8-flash-lite-tts
-      api_key: os.environ/GEMINI_API_KEY
-    model_info:
-      mode: audio_speech
-
-  - model_name: gemini-embedding-001
-    litellm_params:
-      model: gemini/gemini-embedding-001
-      api_key: os.environ/GEMINI_API_KEY
-      dimensions: 1536
+model_list: []
+  # Add models here, in the admin UI, or through LITELLM_CONFIG. For example:
+  # - model_name: gpt-4o-mini
+  #   litellm_params:
+  #     model: openai/gpt-4o-mini
+  #     api_key: os.environ/OPENAI_API_KEY
 
 general_settings:
   proxy_batch_write_at: 60
@@ -50,19 +12,8 @@ general_settings:
   database_connection_pool_limit: 10
 
 router_settings:
-  # Default model per kind, for clients that do not pick one.
-  model_group_alias:
-    auto: nemotron-3.5-super-vl
-    vision: nemotron-3.5-super-vl
-    embedding: gemini-embedding-001
-    tts: gemini-3.8-flash-tts
-  # Cooldown and fallbacks for rate-limited free models.
   allowed_fails: 3
   cooldown_time: 60
-  fallbacks:
-    - auto: ["gemma-4-26b-a4b-it", "gemma-4-31b-it", "openrouter-free"]
-    - vision: ["gemma-4-26b-a4b-it", "gemma-4-31b-it"]
-    - tts: ["gemini-3.8-flash-lite-tts"]
   redis_host: os.environ/REDIS_HOST
   redis_port: os.environ/REDIS_PORT
 

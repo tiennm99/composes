@@ -10,11 +10,13 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-litellm}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-litellm}
       - REDIS_HOST=cache
       - REDIS_PORT=6379
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - STORE_MODEL_IN_DB=${STORE_MODEL_IN_DB:-True}
       - LITELLM_MODE=${LITELLM_MODE:-PRODUCTION}
       - LITELLM_LOG=${LITELLM_LOG:-ERROR}
+      # - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      # - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      # - GEMINI_API_KEY=${GEMINI_API_KEY:-}
     configs:
       - source: litellm-config
         target: /etc/litellm/config.yaml
