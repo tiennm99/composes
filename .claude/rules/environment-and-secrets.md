@@ -36,6 +36,20 @@ collapse and the existing grouping stands.
 `hostname:` and `HOST` — so each entry sits where the first compose entry that reads it sits.
 Reordering a compose file means reordering the `.env.example` with it.
 
+## Generic defaults
+
+The repo is public, so a template carries no one deployment's choices. A
+default is upstream's own, or neutral (`UTC` for a timezone, Docker's default
+address pool for a network range). Models, providers, model aliases and
+similar wiring are left unset, as commented optional variables or settings
+made after deploy, never required by the compose file.
+
+A config file a template bakes in or seeds holds only what the service needs
+to start. Its README names the ways to supply a full config: editing in
+place, a path variable, content in a variable, or a mounted file, whichever
+the service supports, and says plainly which it does not. Each deployment's
+own values live in its Coolify environment or volume, never in the repo.
+
 ## Secrets
 
 Every service reads secrets from a sibling `.env`. Never commit one — the root

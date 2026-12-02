@@ -96,9 +96,10 @@ unprompted:
   port comes from the compose `expose:` entry or the domain's port. Leave it.
 - **No `container_name:`.** Let Compose derive it from the directory.
 
-More generally: these files are tuned to one person's setup and are not meant
-to be portable, standard, or turnkey. Prefer leaving a service minimal over
-adding hardening or convention that the platform already provides.
+More generally: the templates are public and meant for anyone to deploy, so
+they ship generic defaults (see `environment-and-secrets.md`), but they stay
+minimal rather than turnkey. Prefer leaving a service minimal over adding
+hardening or convention that the platform already provides.
 
 `restart:` is the exception that is *not* omitted. Every service sets
 `restart: unless-stopped`, on every container. Coolify injects that exact value

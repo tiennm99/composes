@@ -1,7 +1,8 @@
 # composes
 
 My docker compose collection — one directory per service, each self-contained.
-Tuned to my own setup rather than written as general-purpose templates.
+Every template ships upstream's or a neutral default; models, providers and
+other personal choices are set per deployment, not in the repository.
 
 Services are deployed through [Coolify](https://coolify.io), with
 [Dokploy](https://dokploy.com) supported as an optional extra. The platform
