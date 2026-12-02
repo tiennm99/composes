@@ -22,6 +22,7 @@ redeploy nothing.
 | [opencode](opencode/README.md) | opencode served as a browser UI | 2026-10-05 |
 | [openhands](openhands/README.md) | OpenHands coding agent with a web UI | 2026-09-19 |
 | [openvpn-as](openvpn-as/README.md) | OpenVPN Access Server | 2026-09-16 |
+| [owncloud](owncloud/README.md) | ownCloud file sync and share, with MariaDB and Redis | 2026-12-02 |
 | [paseo](paseo/README.md) | Paseo coding-agent daemon and web UI | 2026-11-03 |
 | [redroid](redroid/README.md) | Android in a container (Redroid), controlled from the browser through ws-scrcpy | 2026-11-27 |
 | [seafile](seafile/README.md) | Seafile Community Edition 13 | 2026-10-12 |

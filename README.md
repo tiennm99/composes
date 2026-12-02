@@ -109,7 +109,6 @@ Each links to its own README for variables, ports, and storage.
 | [open-webui](open-webui/README.md) | Open WebUI chat interface for OpenAI-compatible and Ollama providers |
 | [openclaw](openclaw/README.md) | OpenClaw AI agent gateway, with built-in browser automation |
 | [orca](orca/README.md) | Orca headless server (`orca serve`) for browser, desktop and mobile clients; not production ready |
-| [owncloud](owncloud/README.md) | ownCloud file sync and share, with MariaDB and Redis |
 | [qbittorrent](qbittorrent/README.md) | qBittorrent with the VueTorrent web UI, from the LinuxServer image |
 | [t3code](t3code/README.md) | T3 Code server for running coding agents from web, desktop and mobile apps |
 | [traffmonetizer](traffmonetizer/README.md) | TraffMonetizer bandwidth-sharing client |
