@@ -5,7 +5,7 @@ anything with a shell — gets two named volumes: `<service>-home` for the
 container user's home directory (settings, credentials, CLI logins, tools) and
 `<service>-workspace` mounted at `/workspace` for the code. Point whatever
 variable selects the working directory at `/workspace`. Folders inside it are
-lowercase. `code-server`, `orca`, `t3code`, `webtop` and `obsidian` (home
+lowercase. `code-server`, `orca`, `t3code` and `obsidian` (home
 `/config`) follow this.
 
 A service with no human inside it does not — an agent such as `hermes` or

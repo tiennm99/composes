@@ -29,6 +29,7 @@ redeploy nothing.
 | [selkies](selkies/README.md) | Selkies reference Ubuntu LXQt desktop in the browser | 2026-10-21 |
 | [tastyigniter](tastyigniter/README.md) | TastyIgniter restaurant ordering platform | 2026-09-16 |
 | [ttyd](ttyd/README.md) | tmux terminals in the browser through ttyd, one URL per session | 2026-11-03 |
+| [webtop](webtop/README.md) | Ubuntu XFCE desktop in the browser, from the LinuxServer image | 2026-12-02 |
 | [zellij](zellij/README.md) | Zellij web terminals, one URL per session | 2026-11-03 |
 
 Old notes for opencode, paseo and zellij are in `<service>/docs/`.
