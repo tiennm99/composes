@@ -13,7 +13,7 @@ Three containers:
 ## Setup
 
 1. Set `NEXTAUTH_SECRET`, `MEILI_MASTER_KEY` and `NEXTAUTH_URL`.
-2. Set `OPENAI_BASE_URL` and `OPENAI_API_KEY` to the AI proxy (see below).
+2. Optionally set `OPENAI_API_KEY` for AI tagging (see below).
 3. Map the domain to port `3000` and deploy.
 4. Open the domain and sign up. The first account becomes the admin.
 5. Set `DISABLE_SIGNUPS=true` and redeploy.
@@ -31,18 +31,18 @@ Health check: `GET /api/health`, built into the image.
 | `MEILI_MASTER_KEY` | — | Meilisearch key, shared by `karakeep` and `search` |
 | **Signups** | | |
 | `DISABLE_SIGNUPS` | `false` | Blocks new accounts, including the first one |
-| **AI proxy** | | |
-| `OPENAI_BASE_URL` | — | OpenAI-compatible proxy endpoint, ending in `/v1` |
-| `OPENAI_API_KEY` | empty | Proxy key; empty turns AI tagging off |
+| **AI provider** | | |
+| `OPENAI_API_KEY` | empty | OpenAI key, or the key of `OPENAI_BASE_URL`; empty turns AI tagging off |
+| `OPENAI_BASE_URL` | unset | OpenAI-compatible endpoint ending in `/v1`; unset means OpenAI |
 | **Models and tagging output** | | |
-| `INFERENCE_TEXT_MODEL` / `INFERENCE_IMAGE_MODEL` | `auto` / `vision` | Proxy aliases for text and image tagging |
+| `INFERENCE_TEXT_MODEL` / `INFERENCE_IMAGE_MODEL` | `gpt-6-luna` / `gpt-4o-mini` | Models for text and image tagging |
 | `INFERENCE_OUTPUT_SCHEMA` | `structured` | Response format requested for tagging: `structured`, `json` or `plain` |
 | `INFERENCE_MAX_OUTPUT_TOKENS` | `2048` | Output token cap per inference call |
 | `INFERENCE_JOB_TIMEOUT_SEC` | `30` | Time limit for one tagging job |
 | **Embeddings** | | |
-| `EMBEDDING_ENABLE_AUTO_INDEXING` | `false` | Embed every bookmark for semantic search and tag suggestions |
-| `EMBEDDING_TEXT_MODEL` | `embedding` | Proxy alias for the embedding model |
-| `EMBEDDING_DIMENSIONS` | `1536` | Vector size the alias returns |
+| `EMBEDDING_ENABLE_AUTO_INDEXING` | on with OpenAI | Embed every bookmark for semantic search and tag suggestions |
+| `EMBEDDING_TEXT_MODEL` | `text-embedding-3-small` | Embedding model |
+| `EMBEDDING_DIMENSIONS` | `1536` | Vector size the model returns |
 | `EMBEDDING_CONTEXT_LENGTH` | `8000` | Characters of each bookmark sent for embedding |
 | **Node.js** | | |
 | `NODE_OPTIONS` | empty | Extra Node.js flags, such as `--max-old-space-size` |
@@ -55,33 +55,31 @@ Health check: `GET /api/health`, built into the image.
 `DISABLE_SIGNUPS` starts `false` because it also blocks the first sign-up, so
 the admin account has to be created before it is turned on.
 
-Karakeep talks only to an OpenAI-compatible proxy whose aliases `auto`,
-`vision` and `embedding` stand for the text, image and embedding models, so
-model changes happen in the proxy, not here. `OPENAI_BASE_URL` is required:
-there is no fallback to a public provider. Karakeep sends an empty model name
-as-is, so the model variables always carry an alias.
+The AI settings are upstream's defaults, which call OpenAI with
+`OPENAI_API_KEY`. For any other OpenAI-compatible endpoint (a local model, a
+proxy), set `OPENAI_BASE_URL` and uncomment the model variables with that
+endpoint's model names. Karakeep sends an empty model name as-is, so a
+model variable is either unset or a real name.
 
-`INFERENCE_OUTPUT_SCHEMA` defaults to upstream's `structured` (a JSON schema),
-but this deployment sets `json`: the models behind an alias may not support
-JSON schemas, and Karakeep's tag parser accepts loose JSON. Only tagging uses
-it; summaries are plain text.
+`INFERENCE_OUTPUT_SCHEMA` defaults to `structured` (a JSON schema). Models
+that do not support JSON schemas work with `json`: Karakeep's tag parser
+accepts loose JSON. Only tagging uses it; summaries are plain text.
 
-The token, timeout and Node defaults are upstream's. A reasoning model can
-spend the whole 2048-token cap thinking and return nothing, and free or slow
-models behind the proxy can run past 30 seconds; raise both for those. A job
+A reasoning model can spend the whole 2048-token cap thinking and return
+nothing, and slow models can run past 30 seconds; raise both for those. A job
 that keeps failing is retried and can exhaust Node's default heap, which
 `NODE_OPTIONS=--max-old-space-size=<MB>` raises.
 
-`EMBEDDING_ENABLE_AUTO_INDEXING` is passed as `false` because Karakeep rejects
-an empty value, and with a custom base URL it does not turn embeddings on by
-itself. While it is off the vector index stays empty and every tagging job
-logs a failed similar-bookmark lookup. Embeddings use the same key and
-endpoint as inference. `EMBEDDING_DIMENSIONS` must equal the embedding
-alias's vector size (`1536`), or every embedding is rejected; Karakeep resizes
-the Meilisearch index to it at startup. After changing it, run Admin >
-Background jobs > "Regenerate embeddings for all bookmarks".
-`EMBEDDING_CONTEXT_LENGTH` counts characters, so keep it under the model's
-token limit.
+Embeddings use the same key and endpoint as inference. Upstream turns
+automatic indexing on only with OpenAI itself; with `OPENAI_BASE_URL` set,
+set `EMBEDDING_ENABLE_AUTO_INDEXING=true` to use it. Karakeep rejects an
+empty value, so the line stays commented out when unused. While indexing is
+off the vector index stays empty and every tagging job logs a failed
+similar-bookmark lookup. `EMBEDDING_DIMENSIONS` must equal the model's vector
+size, or every embedding is rejected; Karakeep resizes the Meilisearch index
+to it at startup. After changing it, run Admin > Background jobs >
+"Regenerate embeddings for all bookmarks". `EMBEDDING_CONTEXT_LENGTH` counts
+characters, so keep it under the model's token limit.
 
 ## Storage
 
