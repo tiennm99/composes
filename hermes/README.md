@@ -12,11 +12,10 @@ on port `9119`.
 
 ## Setup
 
-1. Set `HERMES_DASHBOARD_PUBLIC_URL`, `HERMES_DASHBOARD_PASSWORD`,
-   `HERMES_DASHBOARD_SECRET`, `LITELLM_BASE_URL` and `LITELLM_API_KEY`.
+1. Set `HERMES_DASHBOARD_PUBLIC_URL`, `HERMES_DASHBOARD_PASSWORD` and
+   `HERMES_DASHBOARD_SECRET`.
 2. Map the domain to port `9119` and deploy.
-3. Copy the model endpoint into the profile and point the model at it, as
-   described under Model endpoint.
+3. Pick a model provider in the dashboard, as described under Config.
 
 ## Environment
 
@@ -25,8 +24,6 @@ on port `9119`.
 | `HERMES_DASHBOARD_PUBLIC_URL` | — | Full public URL, e.g. `https://hermes.example.com` |
 | `HERMES_DASHBOARD_USERNAME` / `HERMES_DASHBOARD_PASSWORD` | `hermes` / — | Dashboard login |
 | `HERMES_DASHBOARD_SECRET` | — | Signs dashboard sessions |
-| `LITELLM_BASE_URL` | — | Base URL of the OpenAI-compatible model proxy, ending in `/v1` |
-| `LITELLM_API_KEY` | — | API key for that proxy |
 
 The dashboard refuses to start on a non-loopback bind without an auth
 provider, so the password is required. The username/password provider is the
@@ -66,87 +63,29 @@ To edit a value by hand, change it in `/opt/data/.env` from a shell in the
 container, as the `hermes` user, then run
 `/opt/hermes/.venv/bin/hermes gateway restart`.
 
-In groups the bot answers only when tagged: `telegram.require_mention` is
-`true` in `/opt/data/config.yaml`, set with
-`/opt/hermes/.venv/bin/hermes config set telegram.require_mention true`
-followed by a gateway restart. A group message then needs an `@botusername`
-mention, a `/command@botusername`, or a reply to one of the bot's messages;
-DMs are not gated. Upstream defaults it to `false`, answering every group
-message the bot can see. It lives in the volume for the same reason as the
-allow-lists: the gateway reads it from the profile, not the container
-environment.
+## Config
 
-The bot still reads the untagged group messages as context:
-`telegram.observe_unmentioned_group_messages` is `true`, set the same way.
-Hermes stores each skipped message, labelled with its sender, in one session
-shared by the chat or topic, and hands those messages to the model as a
-context-only block when it is next addressed. This needs Telegram privacy mode
-off for the bot (`can_read_all_group_messages` in `getMe`), and it covers only
-the chats in `TELEGRAM_GROUP_ALLOWED_CHATS`. In those chats, everyone shares
-one conversation with the bot, overriding `group_sessions_per_user`; every
-message lands in `state.db`, and each reply carries the observed backlog to the
-model provider.
+Everything else, the model provider included, lives in the volume:
+`/opt/data/config.yaml` for settings and `/opt/data/.env` for keys. Nothing
+is preset, so Hermes starts with upstream's defaults. Change them in one of
+these ways:
 
-## Busy input
+- **Dashboard:** the Keys, Config and Messaging pages write those files.
+- **CLI:** from a shell in the container, as the `hermes` user, run
+  `/opt/hermes/.venv/bin/hermes config set <key> <value>` (a key such as
+  `model.default`, or an env name such as `OPENAI_API_KEY`), then
+  `/opt/hermes/.venv/bin/hermes gateway restart`.
+- **Your own file:** mount it over `/opt/data/config.yaml`. Hermes has no
+  variable for another config path or for config content; the file sits in
+  `HERMES_HOME`, which the image fixes at `/opt/data`.
 
-A message that arrives while the agent is still working waits for the current
-turn to finish and then runs as the next turn: `display.busy_input_mode` is
-`queue` in `/opt/data/config.yaml`, set with
-`/opt/hermes/.venv/bin/hermes config set display.busy_input_mode queue`
-followed by a gateway restart. Upstream defaults it to `interrupt`, where the
-new message cancels the running turn. `steer` would instead inject the message
-into the running turn. `/busy <mode>` in chat changes it too.
+Provider keys belong in `/opt/data/.env`, not the container environment:
+with `multiplex_profiles` on, keys and `${VAR}` references in the config
+resolve only from that file.
 
-## Model endpoint
-
-Every model call goes to one OpenAI-compatible proxy; no other provider is
-configured, so do not add one from the dashboard's Keys or Config pages. The
-models are the proxy's aliases, so a model change in the proxy needs no change
-here.
-
-The gateway runs with `multiplex_profiles` on, and in that mode provider keys
-and `${VAR}` references resolve only from the profile's `/opt/data/.env`,
-never from the container environment. `LITELLM_BASE_URL` and `LITELLM_API_KEY`
-are therefore passed from the environment and then copied into that file,
-where they sit together, from a shell in the container as the `hermes` user.
-They are not named `OPENAI_*`: Hermes reads `OPENAI_API_KEY` as the key of
-its built-in OpenAI API provider and would list that provider in `hermes model`.
-
-```sh
-/opt/hermes/.venv/bin/hermes config set LITELLM_BASE_URL "$LITELLM_BASE_URL"
-/opt/hermes/.venv/bin/hermes config set LITELLM_API_KEY "$LITELLM_API_KEY"
-```
-
-The file's copy wins, so rotating either value means updating both the
-environment and the file, then running
-`/opt/hermes/.venv/bin/hermes gateway restart`.
-
-`/opt/data/config.yaml` points at that pair:
-
-| Setting | Value | Used for |
-| --- | --- | --- |
-| `model.provider` / `model.default` | `custom` / `auto` | Chat, and the auxiliary tasks (titles, compression) that follow it |
-| `model.base_url` / `model.key_env` | `${LITELLM_BASE_URL}` / `LITELLM_API_KEY` | The proxy and its key |
-| `model.context_length` | `200000` | The smallest window among the models behind `auto` |
-| `auxiliary.vision.base_url` / `auxiliary.vision.key_env` / `auxiliary.vision.model` | `${LITELLM_BASE_URL}` / `LITELLM_API_KEY` / `vision` | Image input |
-
-`fallback_providers` is empty, since the proxy has its own fallbacks, and
-`auth.adopt_external_logins` is `false`, so Hermes does not pick up an outside
-CLI login as a provider. Image generation is off (`image_gen` toolset
-disabled), since the proxy has no image model. Text to speech stays on the
-default Edge voice: the proxy's speech model returns only PCM or WAV, while
-Hermes asks for MP3 or Opus. Speech to text stays on the local
-faster-whisper model.
-
-## Scheduled jobs
-
-Cron deliveries carry only the job's own output: `cron.wrap_response` is
-`false` in `/opt/data/config.yaml`, set with
-`/opt/hermes/.venv/bin/hermes config set cron.wrap_response false`. Upstream
-defaults it to `true`, which wraps every delivery in a
-`Cronjob Response: <name>` header with the job ID and a "To stop or manage
-this job" footer. It applies to every job; with it off, a job is managed by
-asking the bot by name.
+Tools follow what is configured: a tool whose backend has no key, such as
+image generation without `FAL_KEY` or an image provider, is left out of the
+agent's tools until one is added.
 
 ## Storage
 
