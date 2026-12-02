@@ -13,12 +13,12 @@ inside the gateway container with `docker exec`.
 
 ## Setup
 
-1. Set `OPENCLAW_GATEWAY_TOKEN`, `OPENCLAW_PUBLIC_ORIGIN`,
-   `LITELLM_BASE_URL` and `LITELLM_API_KEY`.
+1. Set `OPENCLAW_GATEWAY_TOKEN` and `OPENCLAW_PUBLIC_ORIGIN`.
 2. Map the domain to port `18789` and deploy.
 3. Open the domain and connect with the gateway token. Each new browser is
    then approved once from inside the container:
    `node openclaw.mjs devices approve`.
+4. Add a model provider, as described under Config.
 
 Health check: `docker-healthcheck.js` from the image, which calls `/healthz`,
 on upstream's compose timings.
@@ -29,15 +29,15 @@ on upstream's compose timings.
 | --- | --- | --- |
 | `OPENCLAW_GATEWAY_TOKEN` | — | Control UI login and API/WebSocket key |
 | `OPENCLAW_PUBLIC_ORIGIN` | — | Public origin, e.g. `https://openclaw.example.com` |
-| `OPENCLAW_TRUSTED_PROXIES` | `10.0.0.0/16` | Range the reverse proxy connects from |
-| `LITELLM_BASE_URL` | — | Base URL of the OpenAI-compatible model proxy, ending in `/v1` |
-| `LITELLM_API_KEY` | — | API key for that proxy |
-| `TZ` | `Asia/Ho_Chi_Minh` | Timezone for logs and schedules |
+| `OPENCLAW_TRUSTED_PROXIES` | `172.16.0.0/12` | Range the reverse proxy connects from |
+| `TZ` | `UTC` | Timezone for logs and schedules |
+| `OPENCLAW_CONFIG_PATH` | `/home/node/.openclaw/openclaw.json` | Config file to load |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | optional | Model provider keys |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`, `SLACK_*` | optional | Chat channels |
 
 `OPENCLAW_GATEWAY_TOKEN` is required: the gateway binds to all interfaces, and
-the token is what keeps the Control UI and API closed. Channel tokens are
-read from the environment when their lines are uncommented.
+the token is what keeps the Control UI and API closed. Provider and channel
+tokens are read from the environment when their lines are uncommented.
 
 `NODE_COMPILE_CACHE` and `OPENCLAW_NO_RESPAWN=1` are the values `doctor`
 recommends on ARM and small Linux hosts: a compile cache that speeds up
@@ -47,7 +47,8 @@ supervises the container.
 
 `OPENCLAW_TRUSTED_PROXIES` must cover the address Coolify's Traefik connects
 from. Traefik joins each app's network with an address from the Docker
-address pool, which on this host is `10.0.0.0/16` in `/24` slices; the gateway
+address pool, which by default lies in `172.16.0.0/12`; a host with its own
+`default-address-pools` needs its range here instead. The gateway
 answers every proxied request from an untrusted address with 403
 `proxy_attribution_required`.
 
@@ -66,36 +67,28 @@ port, and the two reverse-proxy settings from upstream's gateway reference,
 `publicOrigin` and `trustedProxies`, as `${VAR}` references that OpenClaw
 resolves from the environment at load. The image's start-up `doctor --fix`
 keeps the references when it rewrites the file. Without `gateway.mode` a
-fresh volume crash-loops. The seed also carries the model settings described under
-Models.
+fresh volume crash-loops.
 
 The seed applies only to a fresh volume. Editing `openclaw.json` in the
 repository later changes nothing for an existing deployment; change the live
 config instead.
 
-## Models
+The seed holds no model provider, so every choice there is the deployer's.
+Providers, models and tools are set in one of these ways:
 
-Every model call goes through one OpenAI-compatible proxy, through OpenClaw's
-built-in `litellm` provider. `openclaw.json` points the provider at
-`${LITELLM_BASE_URL}` and reads its key from `LITELLM_API_KEY` as an env
-SecretRef. The key is not saved as an auth profile: stored profiles outrank
-the environment, so a saved one would keep winning after the variable changes.
+- **Edit in place:** the Control UI, or `node openclaw.mjs config set`
+  inside the container. Changes stay on the state volume.
+- **Environment:** uncomment a provider key such as `OPENAI_API_KEY`; its
+  plugin picks it up.
+- **Your own file:** mount it into the container and point
+  `OPENCLAW_CONFIG_PATH` at it. Add `OPENCLAW_CONFIG_READONLY=1` when the
+  file is managed outside OpenClaw; the Control UI then cannot save changes.
 
-The models are the proxy's aliases, so a model change in the proxy needs no
-change here:
+OpenClaw reads no config content from an environment variable, so a file is
+the only way to supply a whole config.
 
-| Setting | Model | Used for |
-| --- | --- | --- |
-| `agents.defaults.model` | `litellm/auto` | Chat, with no fallbacks: the proxy has its own |
-| `agents.defaults.utilityModel` | `litellm/auto` | Titles, summaries and other short internal tasks |
-| `agents.defaults.imageModel` | `litellm/vision` | Image input; `auto` is declared text-only so images go here |
-| `memory.search` | `embedding` | Memory embeddings, with batch requests off |
-
-`modelPolicy.allow` is `["litellm/*"]`, and the other model-provider plugins
-(`openai`, `codex`, `openrouter`, `perplexity`, `anthropic`,
-`vercel-ai-gateway`) are disabled. `web_search` therefore has no provider.
-`contextWindow` and `maxTokens` are conservative values, since the aliases
-can land on different models.
+Tools follow the configured providers: a plugin that can generate images
+makes `image_generate` available as soon as its provider has a key.
 
 ## Storage
 

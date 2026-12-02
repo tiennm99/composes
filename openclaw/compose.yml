@@ -7,20 +7,21 @@ services:
     environment:
       - OPENCLAW_GATEWAY_TOKEN=${OPENCLAW_GATEWAY_TOKEN:?required}
       - OPENCLAW_PUBLIC_ORIGIN=${OPENCLAW_PUBLIC_ORIGIN:?required}
-      - OPENCLAW_TRUSTED_PROXIES=${OPENCLAW_TRUSTED_PROXIES:-10.0.0.0/16}
-      - LITELLM_BASE_URL=${LITELLM_BASE_URL:?required}
-      - LITELLM_API_KEY=${LITELLM_API_KEY:?required}
+      - OPENCLAW_TRUSTED_PROXIES=${OPENCLAW_TRUSTED_PROXIES:-172.16.0.0/12}
       - HOME=/home/node
       - OPENCLAW_HOME=/home/node
       - OPENCLAW_STATE_DIR=/home/node/.openclaw
-      - OPENCLAW_CONFIG_PATH=/home/node/.openclaw/openclaw.json
+      - OPENCLAW_CONFIG_PATH=${OPENCLAW_CONFIG_PATH:-/home/node/.openclaw/openclaw.json}
       - OPENCLAW_CONFIG_DIR=/home/node/.openclaw
       - OPENCLAW_WORKSPACE_DIR=/home/node/.openclaw/workspace
       - OPENCLAW_GATEWAY_PORT=18789
-      - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      - TZ=${TZ:-UTC}
       - TERM=xterm-256color
       - NODE_COMPILE_CACHE=/var/tmp/openclaw-compile-cache
       - OPENCLAW_NO_RESPAWN=1
+      # - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      # - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
       # - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       # - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
       # - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN:-}
