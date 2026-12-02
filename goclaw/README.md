@@ -18,9 +18,9 @@ sessions, the encrypted provider key and the semantic memory.
    ```
 
 2. Map the domain to port `18790` and deploy. Migrations run on start.
-3. Open the domain and add one model provider of type OpenAI-compatible:
-   the proxy's base URL ending in `/v1` and its API key. Point agents,
-   background and compaction models, embeddings and the media tools at it.
+3. Open the domain and add a model provider in the dashboard, then point
+   agents, the background and compaction models, embeddings and the media
+   tools at its models.
 
 Health check: `GET /health`, which the `goclaw` container also polls as its
 compose healthcheck so Coolify can report it healthy. The first check waits 60
@@ -87,19 +87,16 @@ configuration and every installed skill on redeploy.
 
 ## Model provider
 
-Every model call goes through one OpenAI-compatible proxy, registered as a
-single provider in the dashboard. Its base URL and key live in the database,
-the key encrypted, not in `compose.yml`: GoClaw reads embeddings, the media
-tools and per-agent models only from database providers, and an environment
-provider would sit beside it as a second one. Models are the proxy's aliases
-(`auto`, `vision`, `embedding`), so changing the model behind an alias
-needs no change here.
+Model providers are added in the dashboard, not in `compose.yml`: their base
+URL and key live in the database, the key encrypted. GoClaw reads embeddings,
+the media tools and per-agent models only from database providers; one set
+from the environment would sit beside them as a separate provider.
 
-`config.json` still holds the defaults the database does not cover, such as
-the pending-message compaction model. Text-to-speech uses GoClaw's built-in
-Edge provider (Microsoft's free Edge voices, `vi-VN-HoaiMyNeural`), not the
-proxy: it needs no key and returns MP3, which chat apps play directly. Image,
-video and music generation tools are off: the proxy serves no model for them.
+`config.json` holds the defaults the database does not cover, such as the
+pending-message compaction model. The image, video and music generation
+tools and text to speech are pointed at a provider's models in the
+dashboard; speech can also use GoClaw's built-in Edge voices, which need no
+key.
 
 ## Storage
 
