@@ -18,6 +18,7 @@ redeploy nothing.
 | [netdata](netdata/README.md) | Netdata monitoring agent | 2026-09-19 |
 | [ollama](ollama/README.md) | Ollama LLM server, CPU-only | 2026-09-19 |
 | [onlyoffice](onlyoffice/README.md) | ONLYOFFICE Docs Community Edition | 2026-10-12 |
+| [open-webui](open-webui/README.md) | Open WebUI chat interface for OpenAI-compatible and Ollama providers | 2026-12-02 |
 | [opencloud](opencloud/README.md) | OpenCloud file sync and share | 2026-10-21 |
 | [opencode](opencode/README.md) | opencode served as a browser UI | 2026-10-05 |
 | [openhands](openhands/README.md) | OpenHands coding agent with a web UI | 2026-09-19 |

@@ -106,7 +106,6 @@ Each links to its own README for variables, ports, and storage.
 | [litellm](litellm/README.md) | LiteLLM proxy in front of many LLM providers, with PostgreSQL and Redis |
 | [nextcloud](nextcloud/README.md) | Nextcloud file sync and share, with PostgreSQL, Redis and a cron container |
 | [obsidian](obsidian/README.md) | Obsidian desktop in the browser, from the LinuxServer image |
-| [open-webui](open-webui/README.md) | Open WebUI chat interface for OpenAI-compatible and Ollama providers |
 | [openclaw](openclaw/README.md) | OpenClaw AI agent gateway, with built-in browser automation |
 | [orca](orca/README.md) | Orca headless server (`orca serve`) for browser, desktop and mobile clients; not production ready |
 | [qbittorrent](qbittorrent/README.md) | qBittorrent with the VueTorrent web UI, from the LinuxServer image |
