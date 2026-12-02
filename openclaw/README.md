@@ -30,8 +30,9 @@ on upstream's compose timings.
 | `OPENCLAW_GATEWAY_TOKEN` | — | Control UI login and API/WebSocket key |
 | `OPENCLAW_PUBLIC_ORIGIN` | — | Public origin, e.g. `https://openclaw.example.com` |
 | `OPENCLAW_TRUSTED_PROXIES` | `172.16.0.0/12` | Range the reverse proxy connects from |
-| `TZ` | `UTC` | Timezone for logs and schedules |
 | `OPENCLAW_CONFIG_PATH` | `/home/node/.openclaw/openclaw.json` | Config file to load |
+| `OPENCLAW_CONFIG_READONLY` | optional | `1` for a config file managed outside OpenClaw |
+| `TZ` | `UTC` | Timezone for logs and schedules |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | optional | Model provider keys |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`, `SLACK_*` | optional | Chat channels |
 
@@ -47,8 +48,11 @@ supervises the container.
 
 `OPENCLAW_TRUSTED_PROXIES` must cover the address Coolify's Traefik connects
 from. Traefik joins each app's network with an address from the Docker
-address pool, which by default lies in `172.16.0.0/12`; a host with its own
-`default-address-pools` needs its range here instead. The gateway
+address pool. Docker's default pool hands out `172.17.0.0/16` to
+`172.31.0.0/16`, covered by the default `172.16.0.0/12`, and then
+`192.168.0.0/16` once those run out; a host with many networks or its own
+`default-address-pools` needs that range here instead. `docker inspect` on
+the app's network shows the address Traefik has. The gateway
 answers every proxied request from an untrusted address with 403
 `proxy_attribution_required`.
 
@@ -82,7 +86,8 @@ Providers, models and tools are set in one of these ways:
   plugin picks it up.
 - **Your own file:** mount it into the container and point
   `OPENCLAW_CONFIG_PATH` at it. Add `OPENCLAW_CONFIG_READONLY=1` when the
-  file is managed outside OpenClaw; the Control UI then cannot save changes.
+  file is managed outside OpenClaw (uncomment its line); the Control UI then
+  cannot save changes.
 
 OpenClaw reads no config content from an environment variable, so a file is
 the only way to supply a whole config.

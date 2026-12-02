@@ -70,14 +70,15 @@ Everything else, the model provider included, lives in the volume:
 is preset, so Hermes starts with upstream's defaults. Change them in one of
 these ways:
 
-- **Dashboard:** the Keys, Config and Messaging pages write those files.
+- **Dashboard:** its settings pages write those files.
 - **CLI:** from a shell in the container, as the `hermes` user, run
   `/opt/hermes/.venv/bin/hermes config set <key> <value>` (a key such as
   `model.default`, or an env name such as `OPENAI_API_KEY`), then
   `/opt/hermes/.venv/bin/hermes gateway restart`.
 - **Your own file:** mount it over `/opt/data/config.yaml`. Hermes has no
-  variable for another config path or for config content; the file sits in
-  `HERMES_HOME`, which the image fixes at `/opt/data`.
+  variable for a config file's path or content. `HERMES_HOME` (default
+  `/opt/data`) moves the whole home, config included, so the volume mount
+  would have to move with it.
 
 Provider keys belong in `/opt/data/.env`, not the container environment:
 with `multiplex_profiles` on, keys and `${VAR}` references in the config

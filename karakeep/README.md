@@ -57,8 +57,9 @@ the admin account has to be created before it is turned on.
 
 The AI settings are upstream's defaults, which call OpenAI with
 `OPENAI_API_KEY`. For any other OpenAI-compatible endpoint (a local model, a
-proxy), set `OPENAI_BASE_URL` and uncomment the model variables with that
-endpoint's model names. Karakeep sends an empty model name as-is, so a
+proxy), uncomment `OPENAI_BASE_URL` and the model variables in `compose.yml`
+and set them to that endpoint and its model names; a commented variable is
+not passed to the container. Karakeep sends an empty model name as-is, so a
 model variable is either unset or a real name.
 
 `INFERENCE_OUTPUT_SCHEMA` defaults to `structured` (a JSON schema). Models

@@ -6,7 +6,7 @@ WhatsApp), agent teams, and a knowledge vault, behind one binary with a
 built-in web dashboard.
 
 Two containers: `goclaw`, and `db` — pgvector, which holds tenants,
-sessions, the encrypted provider key and the semantic memory.
+sessions, the encrypted provider keys and the semantic memory.
 
 ## Setup
 
@@ -61,7 +61,7 @@ start.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GOCLAW_GATEWAY_TOKEN` | — | Bearer token for the API and dashboard |
-| `GOCLAW_ENCRYPTION_KEY` | — | AES-256-GCM key for the stored provider key |
+| `GOCLAW_ENCRYPTION_KEY` | — | AES-256-GCM key for the stored provider keys |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `goclaw` | Database credentials, read by both containers |
 | `GOCLAW_AUTO_UPGRADE` | `true` | Apply schema migrations and data hooks on startup |
 | `GOCLAW_OWNER_IDS` | empty | Comma-separated user IDs given the owner role |
