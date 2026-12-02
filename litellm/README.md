@@ -88,6 +88,8 @@ PostgreSQL, so they survive a redeploy without touching the file.
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |
+| `LITELLM_CONFIG_PATH` | `/app/config.yaml` | Config file LiteLLM loads |
+| `LITELLM_CONFIG` | `model_list: []` | Config content, written to `/etc/litellm/config.yaml` |
 
 `LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY` and `UI_PASSWORD` fail fast if
 unset: the master key is the only thing between the domain and every provider
