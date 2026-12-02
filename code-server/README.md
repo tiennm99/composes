@@ -109,6 +109,7 @@ sdk install java
 | Variable | Purpose |
 | --- | --- |
 | `PASSWORD` | Web UI login. Required. |
+| `TZ` | Timezone, `UTC` by default |
 | `GIT_NAME` / `GIT_EMAIL` | Git author and committer identity |
 | `SERVICE_HOSTNAME` | Container hostname, and the name the shell prompt shows (also passed as `HOST`) |
 | `CODE_SERVER_APP_NAME` | Optional. Name in the title bar and welcome page; defaults to `code-server`. |

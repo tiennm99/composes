@@ -133,6 +133,7 @@ sdk install java
 
 | Variable | Purpose |
 | --- | --- |
+| `TZ` | Timezone, `UTC` by default. |
 | `GIT_NAME` / `GIT_EMAIL` | Git author and committer identity for agents and terminals. |
 | `SERVICE_HOSTNAME` | Container hostname, shown as the machine name in the apps and the prompt. |
 | `T3CODE_TELEMETRY_ENABLED` | Set to `false` to stop product usage events and relay traces. Enabled by default. |

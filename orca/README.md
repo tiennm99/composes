@@ -141,6 +141,7 @@ sdk install java
 | --- | --- |
 | `ORCA_PAIRING_ADDRESS` | The address clients dial, as a `wss://` URL on the domain. Required. |
 | `ORCA_PAIRING` | Which link the start prints: `runtime` (browser and desktop, the default), `mobile` or `none`. |
+| `TZ` | Timezone, `UTC` by default. |
 | `SERVICE_HOSTNAME` | Container hostname, shown as the host name in the prompt. |
 | `GIT_NAME` / `GIT_EMAIL` | Git author and committer identity for agents and terminals. |
 

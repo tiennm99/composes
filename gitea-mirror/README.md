@@ -26,7 +26,7 @@ keeps its command and only slows how often it runs.
 | `STARRED_REPOS_MODE` | gitea-mirror | Defaults to `preserve-owner`: a starred repository stays under its original owner's name. |
 | `GITEA_ORG_VISIBILITY` | gitea-mirror | Visibility of the organizations it creates. Defaults to `private`. |
 | `GITEA_CREATE_ORG`, `GITEA_ADD_TOPICS` | gitea-mirror | Create missing organizations and copy repository topics. Both default to `true`. |
-| `SCHEDULE_ENABLED`, `SCHEDULE_INTERVAL`, `SCHEDULE_TIMEZONE`, `SCHEDULE_BATCH_SIZE` | gitea-mirror | Sync schedule. Defaults to on, hourly (`0 * * * *`), `Asia/Saigon`, 5 repositories at a time. |
+| `SCHEDULE_ENABLED`, `SCHEDULE_INTERVAL`, `SCHEDULE_TIMEZONE`, `SCHEDULE_BATCH_SIZE` | gitea-mirror | Sync schedule. Defaults to on, hourly (`0 * * * *`), `UTC`, 5 repositories at a time. |
 | `AUTO_MIRROR_REPOS` | gitea-mirror | Mirror newly imported repositories on scheduled syncs. Defaults to `true`. |
 | `CLEANUP_ENABLED`, `CLEANUP_DELETE_IF_NOT_IN_GITHUB` | gitea-mirror | Handle repositories gone from GitHub, by archiving them. Both default to `true`. |
 | `PRE_SYNC_BACKUP_STRATEGY` | gitea-mirror | Backup before each sync: `disabled`, `always`, `on-force-push` or `block-on-force-push`. Defaults to `disabled`. |

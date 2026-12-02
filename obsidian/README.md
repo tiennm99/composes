@@ -28,7 +28,7 @@ key under `~/.ssh`), so it survives a redeploy.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CUSTOM_USER` / `PASSWORD` | — | Login for the web GUI |
-| `TZ` | `Asia/Ho_Chi_Minh` | Timezone, also for commit times |
+| `TZ` | `UTC` | Timezone, also for commit times |
 | `TITLE` | optional | Browser tab title |
 
 `CUSTOM_USER` and `PASSWORD` are required. Without `PASSWORD` the image serves

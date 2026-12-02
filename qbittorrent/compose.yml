@@ -10,7 +10,7 @@ services:
       - DOCKER_MODS=ghcr.io/vuetorrent/vuetorrent-lsio-mod:latest
       - WEBUI_PORT=8080
       - TORRENTING_PORT=${TORRENTING_PORT:-6881}
-      - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      - TZ=${TZ:-UTC}
     # Peer port, reachable from the internet.
     ports:
       - '${TORRENTING_PORT:-6881}:${TORRENTING_PORT:-6881}'

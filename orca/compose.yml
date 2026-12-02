@@ -10,7 +10,7 @@ services:
     environment:
       - ORCA_PAIRING_ADDRESS=${ORCA_PAIRING_ADDRESS:?required}
       - ORCA_PAIRING=${ORCA_PAIRING:-runtime}
-      - TZ=Asia/Ho_Chi_Minh
+      - TZ=${TZ:-UTC}
       - GIT_AUTHOR_NAME=${GIT_NAME}
       - GIT_AUTHOR_EMAIL=${GIT_EMAIL}
       - GIT_COMMITTER_NAME=${GIT_NAME}
