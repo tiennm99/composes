@@ -28,14 +28,15 @@ nothing there, and Docker mounts an empty directory in its place.
 
 Models and your own settings come in one of these ways:
 
+- **Edit in place:** change `config.yaml` in your copy of the repository;
+  the image rebuilds with it on the next deploy.
 - **Admin UI:** models added at `/ui` are kept in PostgreSQL
   (`STORE_MODEL_IN_DB`) and survive redeploys.
 - **Content:** put a whole config in `LITELLM_CONFIG`; compose writes it to
   `/etc/litellm/config.yaml`. Set `LITELLM_CONFIG_PATH` to that path to load
   it.
-- **Path:** `LITELLM_CONFIG_PATH` selects any config file in the container,
-  such as one you mount yourself. On Coolify the mounted file must already
-  exist on the host.
+- **Mounted file:** mount your own file, as a volume or a Coolify file
+  mount, and set `LITELLM_CONFIG_PATH` to its path in the container.
 
 A config given by content or path replaces `config.yaml` whole, so copy the
 cache and router settings into it. Provider keys stay out of the file: name
@@ -53,9 +54,9 @@ them as `os.environ/<NAME>` and set the variable, uncommenting its line in
 | `STORE_MODEL_IN_DB` | `True` | Keep UI-added models in PostgreSQL |
 | `LITELLM_MODE` | `PRODUCTION` | Skips loading a `.env` inside the container |
 | `LITELLM_LOG` | `ERROR` | Log level |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | optional | Provider keys the config references |
 | `LITELLM_CONFIG_PATH` | `/app/config.yaml` | Config file LiteLLM loads |
 | `LITELLM_CONFIG` | `model_list: []` | Config content, written to `/etc/litellm/config.yaml` |
-| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` | optional | Provider keys the config references |
 
 `LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY` and `UI_PASSWORD` fail fast if
 unset: the master key is the only thing between the domain and every provider
