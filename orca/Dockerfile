@@ -4,11 +4,11 @@ FROM ubuntu:26.04
 # virtual display the Orca app needs to run headless.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    ca-certificates curl git jq openssh-client \
+    ca-certificates curl git jq \
     sudo zsh nano less procps util-linux \
     build-essential bubblewrap unzip zip ffmpeg \
-    libatk-bridge2.0-0t64 libatspi2.0-0t64 libasound2t64 libdrm2 libgbm1 \
-    libgtk-3-0t64 libnss3 libxcomposite1 libxdamage1 libxfixes3 \
+    libatk-bridge2.0-0 libatspi2.0-0 libasound2t64 libdrm2 libgbm1 \
+    libgtk-3-0 libnss3 libxcomposite1 libxdamage1 libxfixes3 \
     libxkbcommon0 libxrandr2 libxss1 \
     xvfb xauth dbus-x11 \
   && rm -rf /var/lib/apt/lists/*

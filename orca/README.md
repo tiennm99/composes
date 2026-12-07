@@ -202,7 +202,9 @@ is ready. Later starts reuse both until a new Orca release comes out.
 - `APPIMAGE_EXTRACT_AND_RUN=1` starts the AppImage without FUSE, which a
   container does not have. This is the launch upstream tests in Docker.
 - The Electron libraries and `xvfb` are the set upstream's headless Docker
-  test installs. Orca starts its own Xvfb display when none is set; the dbus
+  test installs, under the same package names. `libasound2t64` is the one
+  `t64` name, because `libasound2` has several providers and apt refuses to
+  pick one. Orca starts its own Xvfb display when none is set; the dbus
   "Failed to connect to the bus" error at startup is harmless.
 - `shm_size: 256m` matches upstream's test containers. Docker's 64 MB default
   is too small for Chromium, which backs Orca's browser panes.
@@ -217,13 +219,13 @@ is ready. Later starts reuse both until a new Orca release comes out.
 
 ## Workspace tools
 
-The image carries `git`, `zsh`, `curl`, `sudo`, `build-essential`,
+The image carries `git`, `zsh`, `curl`, `jq`, `sudo`, `build-essential`,
 `bubblewrap`, `zip`, `unzip` and `ffmpeg`, plus the Electron libraries,
 `xvfb` and fonts that Orca and its browser panes need. `build-essential`,
 `bubblewrap` and `ffmpeg` stay in the image because their projects publish no
-standalone binaries.
+standalone binaries. There is no SSH client: Orca is not a hop to other hosts.
 
-Other tools, such as `gh`, `glab`, the Docker client, `sops`, `ripgrep` or
-`jq`, are not in the image. Install the ones you want into `~/.local/bin` on
+Other tools, such as `gh`, `glab`, the Docker client, `sops` or `ripgrep`, are
+not in the image. Install the ones you want into `~/.local/bin` on
 the home volume, so they survive a redeploy, with the commands in
 [workspace tools](../docs/workspace-tools.md).
