@@ -42,7 +42,7 @@ break this. Zellij has no rate limiting, so keep `PASSWORD` random.
 
 `zellij web --create-token`, `--list-tokens` and `--revoke-token <name>`
 manage extra tokens. Anyone logged in is root in the container (passwordless
-`sudo`) and on the host (the Docker socket).
+`sudo`).
 
 ## Web port
 
@@ -74,10 +74,7 @@ To upgrade Zellij, delete `~/.local/bin/zellij` and restart.
 
 ## Docker access
 
-The host's Docker socket is mounted at `/var/run/docker.sock`; install the
-Docker CLI into `~/.local/bin` to use it. Because the socket's group ID varies
-by host, the entrypoint adds `ubuntu` to a group with that ID and re-executes
-itself under it. `:ro` does not restrict the Docker API.
+The host's Docker socket was mounted here; it was removed from this archived copy for security.
 
 ## Browser for agent-browser
 

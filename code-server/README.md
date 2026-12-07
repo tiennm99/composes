@@ -5,9 +5,8 @@ official `codercom/code-server` image.
 
 The image ships code-server on Debian with `git`, `zsh`, `curl`, `sudo` and a
 few editors. The `Dockerfile` adds `build-essential`, `bubblewrap`, `zip`,
-`unzip` and `ffmpeg`, and wraps the entrypoint so it starts in `/workspace` and
-`coder` can use the Docker socket. Language toolchains are installed into home,
-below.
+`unzip` and `ffmpeg`, and wraps the entrypoint so it starts in `/workspace`.
+Language toolchains are installed into home, below.
 
 ## Toolchains
 
@@ -130,36 +129,6 @@ rather than calling `gethostname()`, so a zsh prompt reads `0`. code-server
 itself never reads `HOST`; it binds through `--bind-addr`. bash is unaffected;
 its `\h` uses the real hostname.
 
-## Docker access
-
-The host's Docker socket is bind-mounted at `/var/run/docker.sock`. The
-client is not in the image; install it into home as below. Containers
-started through it are siblings on the host, not children, so bind mounts in
-them resolve against host paths.
-
-The socket belongs to the host's `docker` group, whose GID differs from host
-to host and is not exported anywhere a compose file could read it, so a fixed
-`group_add:` would break on another host. Instead `entrypoint.sh` runs first
-at startup: it reads the GID off the socket, adds `coder` to a group with that
-GID (creating `docker-host` if none exists) and restarts the image's own
-entrypoint under the new group. `docker` then works for `coder` without sudo,
-in the editor's terminal and in `docker exec` shells alike. Access to the
-socket is root on the host, which is accepted here because this is a
-single-user dev box.
-
-The wrapper keeps the image's `USER 1000`, so `docker exec` still opens a
-shell as `coder`, and gets root through the image's passwordless sudo. A
-running process cannot join a group, so it re-execs through `sudo -E setpriv
---init-groups`, which loads the new group; `PATH` and `USER` are passed
-explicitly because sudo resets both. sudo stays as PID 1 and forwards stop
-signals to code-server. On a container restart `coder` is already in the
-group, and the wrapper hands straight to the image's entrypoint. Without a
-socket mounted it does nothing.
-
-The `:ro` flag is not a security boundary. It marks the socket file read-only,
-but clients reach the Docker API by connecting to the socket, which a
-read-only mount does not stop.
-
 ## Networking
 
 Listens on `8080`; point the domain at it.
@@ -199,9 +168,7 @@ upgrading is the same commands run again.
 `SHELL=/bin/zsh` in `compose.yml` picks the shell. The editor's terminal takes
 its default from `$SHELL` first and only falls back to the login shell in
 `/etc/passwd`, so the variable is enough, and switching to another shell the
-image ships means changing one line rather than rebuilding. `sudo -E` in
-`entrypoint.sh` keeps the variable; without it sudo would replace it with
-root's `/bin/bash`. The value is written literally, not read from `.env`,
+image ships means changing one line rather than rebuilding. The value is written literally, not read from `.env`,
 because every deploying shell exports its own `SHELL`, which interpolation
 would pick up first.
 

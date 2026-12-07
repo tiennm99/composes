@@ -17,7 +17,6 @@ services:
     volumes:
       - 'code-server-home:/home/coder'
       - 'code-server-workspace:/workspace'
-      - '/var/run/docker.sock:/var/run/docker.sock:ro'
 volumes:
   code-server-home:
   code-server-workspace:

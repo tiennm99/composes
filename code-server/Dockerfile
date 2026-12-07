@@ -10,8 +10,8 @@ RUN apt-get update \
 
 ENV PATH=/home/coder/.local/bin:$PATH
 
-# Startup wrapper: gives coder DEFAULT_WORKSPACE and enters it, joins the
-# Docker socket's group, then runs the image's entrypoint.
+# Startup wrapper: gives coder DEFAULT_WORKSPACE and enters it, then runs the
+# image's entrypoint.
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 USER 1000
 

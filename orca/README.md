@@ -182,26 +182,6 @@ until it is revoked, not just until first use. Revoking it also removes the
 devices paired from it, and they have to pair again. Anyone who can read the
 container's logs can therefore pair.
 
-## Docker access
-
-The host's Docker socket is bind-mounted at `/var/run/docker.sock`. Containers
-started through it are siblings on the host, so bind mounts in them resolve
-against host paths.
-
-**Access to the socket is root on the host.** Orca is public and anyone who pairs
-gets a shell, so a leaked pairing link gives root on the host and on everything
-it runs. The `:ro` flag is not a boundary: it marks the socket file read-only,
-but clients reach the Docker API by connecting to it. To drop this access, remove
-the mount; `entrypoint.sh` skips its socket step when there is no socket.
-
-The socket's group ID differs from host to host, so a fixed `group_add:` would
-break on another host. `entrypoint.sh` reads the ID off the socket, adds `ubuntu`
-to a group with that ID, creating `docker-host` if none exists, and restarts
-itself under the new group, because a running process cannot join one. `PATH`,
-`HOME` and `USER` are passed explicitly so `sudo` does not reset them. The image
-keeps `USER ubuntu`, so `docker exec` shells open as `ubuntu` and have the group
-too.
-
 ## Storage
 
 | Volume | Mount | Holds |
@@ -237,8 +217,8 @@ is ready. Later starts reuse both until a new Orca release comes out.
   is too small for Chromium, which backs Orca's browser panes.
 - Orca disables the Electron sandbox by itself when user namespaces are
   unavailable, as in Docker, so the compose file needs no `--no-sandbox`.
-- `init: true` reaps orphaned processes. Orca would do that itself as PID 1, but
-  it does not run as PID 1 once `entrypoint.sh` restarts it through `sudo`.
+- `init: true` reaps the orphaned processes Orca's terminals and agents leave
+  behind, since Orca would otherwise be PID 1.
 - Per-terminal memory limits (`ORCA_TERMINAL_MEMORY_MAX`) need systemd user
   scopes, which the container lacks; Orca skips them.
 - The `ubuntu` user has passwordless `sudo`. Anyone who pairs already has a

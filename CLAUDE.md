@@ -114,6 +114,9 @@ restarted as often as possible.
 `archived/<service>/` holds removed services as they stood when removed, for
 history only, with their old docs in `archived/<service>/docs/`. Nothing
 there is deployed. Do not update, lint or "fix" them to current conventions.
+The one exception is security: when a risk is removed from the active
+templates (such as a Docker socket mount), remove it from the archived ones
+too, and say so in that service's README.
 Retiring a service moves its directory there and adds a row to `archived/README.md`.
 
 Removing a deployment does not retire its directory. When a service is

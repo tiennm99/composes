@@ -15,6 +15,5 @@ services:
       - HOST=${SERVICE_HOSTNAME}
     volumes:
       - 'ttyd-home:/home/ubuntu'
-      - '/var/run/docker.sock:/var/run/docker.sock:ro'
 volumes:
   ttyd-home:

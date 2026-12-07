@@ -10,23 +10,7 @@ plus `bubblewrap`, `gh`, `git`, `glab`, `unzip` and `zip` through
 
 ## Docker access
 
-The `universal-docker` mod installs the Docker CLI but no daemon, so the host
-socket is bind-mounted at `/var/run/docker.sock` to give it something to talk
-to. Containers started from inside are siblings on the host, not children --
-bind mounts in them resolve against host paths, so a path under `/config` will
-not exist unless the same path exists on the host.
-
-The socket is owned by the host's `docker` group. At startup the mod reads the
-socket's GID, creates a group with it if none exists and adds `abc` to it, so
-`docker` works without `sudo`. Handing a container the
-socket is equivalent to giving it root on the host — that is accepted here
-because this is a single-user dev box.
-
-The mount carries `:ro`, which is not a security boundary: it only marks the
-socket file read-only, while the Docker API is reached by connecting to the
-socket, which a read-only mount does not stop. Full API access, and with it
-root on the host, remains. Restricting that would need a socket proxy or a
-separate rootless daemon.
+The host's Docker socket was mounted here; it was removed from this archived copy for security. The `universal-docker` mod went with it.
 
 ## Environment
 
@@ -40,8 +24,7 @@ separate rootless daemon.
 Generate a password with `openssl rand -base64 24`.
 
 The compose file refuses to start when `PASSWORD` is unset or blank. The image
-itself would start anyway and serve code-server with no authentication, on a
-container that holds the Docker socket.
+itself would start anyway and serve code-server with no authentication.
 
 `SERVICE_HOSTNAME` is used twice: as the container's `hostname:` and as the
 `HOST` variable inside it. Coolify injects `HOST=0.0.0.0` into every compose

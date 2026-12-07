@@ -2,7 +2,8 @@
 
 Services I no longer run, kept as history. Each directory is restored as it
 stood just before it was removed, so links, conventions and image tags inside
-reflect that time and are not maintained.
+reflect that time and are not maintained, except for security fixes, which
+are applied here too and noted in the service's README.
 
 Nothing here is deployed. No Coolify app watches `archived/**`, so changes here
 redeploy nothing.

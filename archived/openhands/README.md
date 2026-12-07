@@ -14,14 +14,9 @@ socket. Nothing is built here; the upstream image is complete.
 
 ## Docker socket
 
-Mounted read-write, and it has to be: the app creates and destroys containers,
-and connecting to a Unix socket needs write permission on it. The `:ro` mount
-that [code-server](../code-server/README.md) uses would fail here.
-
-That is full control of the host daemon, which is root-equivalent — the agent
-can start a container that mounts anything. It is the price of the Docker
-runtime; the alternative is running OpenHands somewhere it does not share a
-daemon with anything else.
+The host's Docker socket was mounted here; it was removed from this archived copy for security. OpenHands starts every agent session through it, so this copy no longer runs
+sessions. Restore the mount `/var/run/docker.sock:/var/run/docker.sock` only on
+a host whose Docker daemon it may fully control.
 
 `host.docker.internal` is required for the same architecture. Agent-server
 containers are siblings started by the host daemon, not members of this compose

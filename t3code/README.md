@@ -145,8 +145,9 @@ it.
 ## Exposure
 
 The pairing code is the only barrier in front of the port. Pairing gives whoever
-holds the link a shell in the container, with passwordless `sudo`, and through
-the Docker socket root on the host. See [Docker access](#docker-access).
+holds the link a shell in the container, with passwordless `sudo` inside it.
+The host's Docker socket is not mounted, so the shell gets no control of the
+host's Docker.
 
 `--host 0.0.0.0` is set because the server otherwise stays on loopback in its
 container, out of the proxy's reach. The server builds its URLs from `Host` and
@@ -171,27 +172,6 @@ Treat a `Pair URL` as a password while it is unused.
 
 T3 Connect is not set up. Its documented setup, `t3 up`, runs a systemd user
 service, which the container lacks.
-
-## Docker access
-
-The host's Docker socket is bind-mounted at `/var/run/docker.sock`. Containers
-started through it are siblings on the host, so bind mounts in them resolve
-against host paths.
-
-**Access to the socket is root on the host.** T3 Code is public and anyone who
-pairs gets a shell, so a leaked pairing code gives root on the host and on
-everything it runs. The `:ro` flag is not a boundary: it marks the socket file
-read-only, but clients reach the Docker API by connecting to it. To drop this
-access, remove the mount; `entrypoint.sh` skips its socket step when there is no
-socket.
-
-The socket's group ID differs from host to host, so a fixed `group_add:` would
-break on another host. `entrypoint.sh` reads the ID off the socket, adds `ubuntu`
-to a group with that ID, creating `docker-host` if none exists, and restarts
-itself under the new group, because a running process cannot join one. `PATH`,
-`HOME` and `USER` are passed explicitly so `sudo` does not reset them. The image
-keeps `USER ubuntu`, so `docker exec` shells open as `ubuntu` and have the group
-too.
 
 ## Storage
 

@@ -8,7 +8,7 @@ services:
       - PGID=1000
       - PASSWORD=${PASSWORD:?required}
       - SUDO_PASSWORD=${PASSWORD}
-      - 'DOCKER_MODS=linuxserver/mods:universal-package-install|linuxserver/mods:universal-docker|linuxserver/mods:code-server-golang|linuxserver/mods:code-server-nodejs|linuxserver/mods:code-server-npmglobal|linuxserver/mods:code-server-python3|linuxserver/mods:code-server-zsh'
+      - 'DOCKER_MODS=linuxserver/mods:universal-package-install|linuxserver/mods:code-server-golang|linuxserver/mods:code-server-nodejs|linuxserver/mods:code-server-npmglobal|linuxserver/mods:code-server-python3|linuxserver/mods:code-server-zsh'
       - INSTALL_PACKAGES=bubblewrap|gh|git|glab|unzip|zip
       - NODEJS_MOD_VERSION=24
       - TZ=Asia/Ho_Chi_Minh
@@ -21,6 +21,5 @@ services:
       # - PWA_APPNAME=${PWA_APPNAME:-code-server}
     volumes:
       - 'code-server-config:/config'
-      - '/var/run/docker.sock:/var/run/docker.sock:ro'
 volumes:
   code-server-config:

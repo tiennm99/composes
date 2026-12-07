@@ -39,8 +39,8 @@ Coolify injects `HOST=0.0.0.0`, and zsh takes its prompt hostname from
 ttyd uses HTTP basic auth, so the browser remembers the login until it is
 closed. The entrypoint unsets `PASSWORD` before starting ttyd, so sessions do
 not inherit it, but the credential stays in ttyd's command line. That exposes
-nothing new: anyone logged in is root in the container (passwordless `sudo`)
-and on the host (the Docker socket). ttyd has no rate limiting, so keep
+nothing new: anyone logged in is root in the container (passwordless `sudo`).
+ttyd has no rate limiting, so keep
 `PASSWORD` random.
 
 ttyd runs with `--check-origin`, which refuses WebSocket connections opened
@@ -67,7 +67,4 @@ Ubuntu and upgrades with the image.
 
 ## Docker access
 
-The host's Docker socket is mounted at `/var/run/docker.sock`; install the
-Docker CLI into `~/.local/bin` to use it. Because the socket's group ID varies
-by host, the entrypoint adds `ubuntu` to a group with that ID and re-executes
-itself under it. `:ro` does not restrict the Docker API.
+The host's Docker socket was mounted here; it was removed from this archived copy for security.

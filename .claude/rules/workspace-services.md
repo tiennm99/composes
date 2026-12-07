@@ -19,3 +19,7 @@ which has no entrypoint of ours, does the same in a script at
 `/custom-cont-init.d/workspace`, written inline as a Compose `configs:` entry,
 since Coolify does not copy repository files for bind mounts. No image needs a build step
 only to fix its ownership.
+
+A workspace service never mounts the host's Docker socket, not even `:ro`:
+anyone with a shell in it would be root on the host. A service that needs the
+Docker API reaches it through `dockerproxy` with only the calls it needs.

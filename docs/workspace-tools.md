@@ -39,7 +39,8 @@ install -m 755 bin/glab ~/.local/bin/
 
 ## Docker CLI with Compose and Buildx
 
-Needs the Docker socket mounted, as the workspace services do.
+The workspace services mount no Docker socket, so the client needs a daemon it
+can reach, such as a remote host over SSH (`DOCKER_HOST=ssh://user@host`).
 
 ```sh
 v=$(curl -fsSL "https://download.docker.com/linux/static/stable/$(uname -m)/" | grep -o 'docker-[0-9.]*\.tgz' | sort -V | tail -1)
