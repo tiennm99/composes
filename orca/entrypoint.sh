@@ -23,18 +23,41 @@ if [[ ! -O /workspace ]]; then
 fi
 cd /workspace
 
-# Download the Orca AppImage into ~/.local/bin when missing.
+# On every start, install the latest Orca release's AppImage into ~/.local/bin
+# when it differs from the installed one, checked against the SHA-256 digest
+# GitHub records for the asset. ~/.local/bin/orca-ide.version holds the tag.
 app="$HOME/.local/bin/orca-ide"
+stamp="$app.version"
 mkdir -p "$HOME/.local/bin"
-if [[ ! -x "$app" ]]; then
-  case "$(uname -m)" in
-    aarch64) asset=orca-linux-arm64.AppImage ;;
-    *) asset=orca-linux.AppImage ;;
-  esac
-  curl -fsSL -o "$app.part" \
-    "https://github.com/stablyai/orca/releases/latest/download/$asset"
-  chmod +x "$app.part"
-  mv "$app.part" "$app"
+case "$(uname -m)" in
+  aarch64) asset=orca-linux-arm64.AppImage ;;
+  *) asset=orca-linux.AppImage ;;
+esac
+if release=$(curl -fsSL https://api.github.com/repos/stablyai/orca/releases/latest); then
+  tag=$(jq -r .tag_name <<<"$release")
+  digest=$(jq -r --arg a "$asset" '.assets[] | select(.name == $a) | .digest' <<<"$release")
+  if [[ ! -x "$app" || "$(cat "$stamp" 2>/dev/null)" != "$tag" ]]; then
+    if [[ "$digest" != sha256:* ]]; then
+      echo "entrypoint: release $tag has no SHA-256 digest for $asset" >&2
+      exit 1
+    fi
+    curl -fsSL -o "$app.part" \
+      "https://github.com/stablyai/orca/releases/download/$tag/$asset"
+    if ! echo "${digest#sha256:}  $app.part" | sha256sum -c --quiet -; then
+      rm -f "$app.part"
+      echo "entrypoint: $asset of $tag does not match its SHA-256 digest" >&2
+      exit 1
+    fi
+    chmod +x "$app.part"
+    mv "$app.part" "$app"
+    echo "$tag" >"$stamp"
+    echo "entrypoint: installed Orca $tag"
+  fi
+elif [[ -x "$app" ]]; then
+  echo "entrypoint: cannot check the latest Orca release; starting the installed $(cat "$stamp" 2>/dev/null || echo version)" >&2
+else
+  echo "entrypoint: cannot reach the GitHub API to download Orca" >&2
+  exit 1
 fi
 
 # Empty ~/.zshrc when missing.

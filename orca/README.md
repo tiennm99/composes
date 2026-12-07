@@ -4,8 +4,8 @@
 Remote Orca Server. The server owns the projects, worktrees, terminals and
 agents; a browser, the Orca desktop app or the Orca mobile app connects to it
 and is only the UI. Upstream ships no Docker image, so a local `Dockerfile`
-builds one from `ubuntu:26.04`, and `entrypoint.sh` downloads the Orca AppImage
-into `$HOME` on first start.
+builds one from `ubuntu:26.04`, and `entrypoint.sh` installs the latest Orca
+AppImage into `$HOME` on each start.
 
 The container is a workspace: code lives in `/workspace`, and the image carries
 only git, zsh, build tools and what Orca needs to run. Language toolchains and
@@ -211,7 +211,7 @@ too.
 
 The first start downloads the AppImage (about 250 MB) and Orca extracts it
 into `~/.cache` (about 700 MB), so it takes a minute or more before the server
-is ready. Later starts reuse both.
+is ready. Later starts reuse both until a new Orca release comes out.
 
 ## Image
 
@@ -221,6 +221,13 @@ is ready. Later starts reuse both.
   never updates itself at all. On the volume, an update applied from a paired
   client survives a redeploy. To force a fresh download, delete that file and
   restart.
+- Each start asks the GitHub API for the latest release and downloads its
+  AppImage when the tag differs from `~/.local/bin/orca-ide.version`, so a
+  restart is enough to update. The download is checked against the SHA-256
+  digest GitHub records for the asset, and a mismatch stops the start rather
+  than run an unverified binary. When the API cannot be reached, the installed
+  AppImage starts with a warning in the log; with none installed, the start
+  fails. `jq` is in the image to read the API response.
 - `APPIMAGE_EXTRACT_AND_RUN=1` starts the AppImage without FUSE, which a
   container does not have. This is the launch upstream tests in Docker.
 - The Electron libraries and `xvfb` are the set upstream's headless Docker
