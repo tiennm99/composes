@@ -14,9 +14,11 @@ redeploy nothing.
 | [code-server-lsio](code-server-lsio/README.md) | LinuxServer code-server set up as a full remote dev box | 2026-10-12 |
 | [collabora](collabora/README.md) | Collabora Online (CODE) office suite | 2026-10-12 |
 | [couchbase](couchbase/README.md) | Single-node Couchbase Server | 2026-10-21 |
+| [couchdb](couchdb/README.md) | CouchDB as the Self-hosted LiveSync server for Obsidian | 2026-12-07 |
 | [gitea-mirror-local](gitea-mirror-local/README.md) | Gitea with PostgreSQL and gitea-mirror in one stack | 2026-09-19 |
 | [guacamole](guacamole/README.md) | Apache Guacamole remote desktops in the browser, with PostgreSQL | 2026-11-03 |
 | [netdata](netdata/README.md) | Netdata monitoring agent | 2026-09-19 |
+| [obsidian](obsidian/README.md) | Obsidian desktop in the browser, from the LinuxServer image | 2026-12-07 |
 | [ollama](ollama/README.md) | Ollama LLM server, CPU-only | 2026-09-19 |
 | [onlyoffice](onlyoffice/README.md) | ONLYOFFICE Docs Community Edition | 2026-10-12 |
 | [open-webui](open-webui/README.md) | Open WebUI chat interface for OpenAI-compatible and Ollama providers | 2026-12-02 |
