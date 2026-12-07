@@ -18,28 +18,28 @@ Orca is reached through a public domain, so a client needs no VPN. See
 
 1. Point the domain at port `6768`. Set `ORCA_PAIRING_ADDRESS` to that domain
    as `wss://orca.example.com`, then deploy.
-2. Open the deploy log and find the lines printed after `Orca server ready`:
+2. Open a shell in the container (the platform's terminal for it, or
+   `docker exec -it <container> zsh` on the host) and run `orca pair` with the
+   options for the client:
 
-   ```
-   Web client URL: https://orca.example.com/web-index.html#pairing=...
-   Pairing URL: orca://pair?code=...
-   ```
+   | Client | Command |
+   | --- | --- |
+   | Browser or desktop app | `orca pair --address wss://orca.example.com` |
+   | Orca Mobile | `orca pair --mobile --address wss://orca.example.com` |
 
-3. **Browser:** open the `Web client URL`. **Desktop app:** paste the
-   `Pairing URL` into **Settings → Remote Orca Servers → Add Server**.
-4. **Mobile:** set `ORCA_PAIRING=mobile` and redeploy. The log then prints a
-   QR code and a mobile `Pairing URL`. In Orca Mobile choose **Pair** and scan
-   the QR code or paste the link.
-5. Once every client is paired, set `ORCA_PAIRING=none` and redeploy, so later
-   starts print no link.
-6. From a terminal inside Orca, install and log in to the agent CLIs you want
+   **Browser:** open the printed browser link. **Desktop app:** paste the
+   `orca://pair` link into **Settings → Remote Orca Servers → Add Server**.
+   **Mobile:** in Orca Mobile choose **Pair** and scan the QR code or paste the
+   link.
+3. From a terminal inside Orca, install and log in to the agent CLIs you want
    (`claude`, `codex`, …), and add accounts with `orca account add --agent
    claude`.
 
-A start without `none` prints a link. An unused link stays the same across
-restarts, and a new token is created only after the previous one has been used.
-Paired clients keep their grant until it is revoked under **Settings → Remote
-Orca Servers → Shared Server Access**, so a redeploy does not disconnect them.
+`orca pair` asks the running server for an offer, so nothing restarts and
+paired clients stay connected. An unused offer is reused until `--rotate`
+replaces it. `orca pair devices` lists paired devices, and `orca pair revoke
+<id>` removes one; **Settings → Remote Orca Servers → Shared Server Access** does
+the same. Paired clients keep their grant across redeploys.
 
 ## Toolchains
 
@@ -140,27 +140,19 @@ sdk install java
 | Variable | Purpose |
 | --- | --- |
 | `ORCA_PAIRING_ADDRESS` | The address clients dial, as a `wss://` URL on the domain. Required. |
-| `ORCA_PAIRING` | Which link the start prints: `runtime` (browser and desktop, the default), `mobile` or `none`. |
 | `TZ` | Timezone, `UTC` by default. |
 | `SERVICE_HOSTNAME` | Container hostname, shown as the host name in the prompt. |
 | `GIT_NAME` / `GIT_EMAIL` | Git author and committer identity for agents and terminals. |
 
 `ORCA_PAIRING_ADDRESS` is only what the server advertises; it still binds
-`0.0.0.0:6768`. Without it the links point at `127.0.0.1`, which only works
-inside the container. Given a `wss://` address, Orca turns it into the
-`https://` web client URL itself, and the proxy carries both the page and the
-WebSocket on the one port.
+`0.0.0.0:6768`. Given a `wss://` address, Orca turns it into the `https://`
+web client URL itself, and the proxy carries both the page and the WebSocket
+on the one port. `orca pair` is given the same address with `--address`, since
+without it the link points at the container's own address.
 
-The web client URL is only printed in `runtime` mode, and the mobile app needs
-a mobile-scoped link, so the two cannot come from one start; hence the
-`ORCA_PAIRING` switch. A second `orca-ide serve` from a terminal inside the
-container cannot mint a link either: it refuses while this server holds the
-profile. `none` starts without a new link, for when every client is paired.
-
-The links are printed rather than hidden because the server runs in the
-foreground without `--supervise`; Orca redacts them only when supervised. The
-container's restart policy replaces that supervisor. Treat the logs as secret:
-the link is the credential.
+The server starts with `--no-pairing`, so no link reaches the logs; links come
+only from `orca pair` in a shell, which only someone who already has one can
+run.
 
 `HOST` is set to `SERVICE_HOSTNAME` because Coolify injects `HOST=0.0.0.0`,
 which zsh would otherwise show as the prompt's host name.
@@ -177,10 +169,9 @@ traffic is end-to-end encrypted above the WebSocket, so the proxy cannot read
 it. The web client and the pre-login WebSocket are open to anyone, and Orca caps
 connections at 128 WebSocket and 256 TCP, so a flood can lock clients out.
 
-The token stays valid after it is used, so a link in the logs keeps working
-until it is revoked, not just until first use. Revoking it also removes the
-devices paired from it, and they have to pair again. Anyone who can read the
-container's logs can therefore pair.
+The token stays valid after it is used, so a link keeps working until it is
+revoked, not just until first use. Revoking it also removes the devices paired
+from it, and they have to pair again. Treat every printed link as a password.
 
 ## Storage
 

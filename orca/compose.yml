@@ -9,7 +9,6 @@ services:
       - '6768'
     environment:
       - ORCA_PAIRING_ADDRESS=${ORCA_PAIRING_ADDRESS:?required}
-      - ORCA_PAIRING=${ORCA_PAIRING:-runtime}
       - TZ=${TZ:-UTC}
       - GIT_AUTHOR_NAME=${GIT_NAME}
       - GIT_AUTHOR_EMAIL=${GIT_EMAIL}

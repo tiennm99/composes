@@ -47,17 +47,7 @@ fi
 # Empty ~/.zshrc when missing.
 touch "$HOME/.zshrc"
 
-# Which pairing link the server prints on start.
-case "${ORCA_PAIRING:-runtime}" in
-  runtime) pairing=() ;;
-  mobile) pairing=(--mobile-pairing) ;;
-  none) pairing=(--no-pairing) ;;
-  *)
-    echo "entrypoint: ORCA_PAIRING must be runtime, mobile or none" >&2
-    exit 64
-    ;;
-esac
-
-# orca serve on port 6768, advertising the public wss:// address.
+# orca serve on port 6768, advertising the public wss:// address, with no
+# pairing link printed on start.
 exec "$app" serve --port 6768 \
-  --pairing-address "$ORCA_PAIRING_ADDRESS" "${pairing[@]}"
+  --pairing-address "$ORCA_PAIRING_ADDRESS" --no-pairing
