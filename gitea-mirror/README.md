@@ -44,12 +44,13 @@ is unreadable under another.
 ## Choices
 
 - **Settings live in the environment.** Whenever a connection variable is set,
-  the entrypoint rewrites the stored settings from the environment on every
-  boot, so a change made in the UI lasts only until the next restart unless the
-  variable changes too. A boolean left unset counts as `false`, whatever
-  upstream documents as its default, so `PUBLIC_REPOSITORIES`,
-  `GITEA_CREATE_ORG`, `GITEA_ADD_TOPICS` and
-  `CLEANUP_DELETE_IF_NOT_IN_GITHUB` are set explicitly.
+  the entrypoint writes every setting variable that is set over the stored
+  settings on every boot. `compose.yml` gives each setting variable above a
+  default, so they are always set, and a UI change to one of them lasts only
+  until the next restart unless the variable changes too. The exception is
+  `PRE_SYNC_BACKUP_STRATEGY`: a stored strategy wins (see Usage). An unset or
+  empty variable keeps the stored value, so settings `compose.yml` does not
+  pass stay as the UI saves them.
 - **Waits as long as Gitea clones.** Gitea's migrate API sends nothing until
   the clone ends, and Bun's `fetch` drops a connection idle for 5 minutes.
   gitea-mirror then follows the import Gitea is still running, but for 30
