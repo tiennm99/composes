@@ -17,7 +17,8 @@ network to reach the proxy over.
 
 | Source | Component | Notes |
 |---|---|---|
-| Host metrics | `prometheus.exporter.unix` | CPU, memory, load, disk I/O, filesystem, network, uname, boot time, systemd, vmstat, sockstat, TCP connection states — the default collector set minus `ipvs/btrfs/infiniband/xfs/zfs`, plus `tcpstat` |
+| Host metrics | `prometheus.exporter.unix` | CPU, memory, load, disk I/O, filesystem, network, uname, boot time, vmstat, sockstat, pressure stall, temperatures, CPU frequency, TCP connection states, GPU — the default collector set minus `ipvs/btrfs/infiniband/xfs/zfs`, plus `tcpstat` and `drm`. The `systemd` collector stays off: it needs the host D-Bus socket, through which root in the container could start and stop host units |
+| Process metrics | `prometheus.exporter.process` | CPU time, resident memory and count per executable name (`comm`), for a top-processes view. Kernel threads are left out, and groups disappear when their processes exit |
 | Container metrics | `prometheus.exporter.cadvisor` | CPU, memory, fs usage/limit, network, `last_seen`, `start_time_seconds`. Docker labels are not copied onto the series (`store_container_labels = false`): Coolify gives its containers 50–80 labels, which pushes series past Grafana Cloud's 60-label limit and gets them rejected |
 | Container logs | `loki.source.docker` | All running containers, labeled `container`, `stream`, `instance` |
 | Journal logs | `loki.source.journal` | systemd journal, labeled `unit`, `boot_id`, `transport`, `level` |
@@ -26,12 +27,20 @@ network to reach the proxy over.
 
 Metric filtering copies the `keep`-lists from the upstream Grafana Cloud
 integrations verbatim ([Linux Node](https://grafana.com/docs/grafana-cloud/monitor-infrastructure/integrations/integration-reference/integration-linux-node/#metrics),
-[Docker](https://grafana.com/docs/grafana-cloud/monitor-infrastructure/integrations/integration-reference/integration-docker/#metrics)). The Docker list adds one metric the upstream list lacks,
-`container_start_time_seconds`, which changes on every container restart and
-feeds a restart-loop alert.
-The Linux Node list adds two: `node_memory_SwapFree_bytes`, for swap used,
-and `node_tcp_connection_states` from the `tcpstat` collector, which is off by
-default, for connections per TCP state.
+[Docker](https://grafana.com/docs/grafana-cloud/monitor-infrastructure/integrations/integration-reference/integration-docker/#metrics)). Both lists add general host and container metrics the upstream lists lack:
+
+- Docker: `container_start_time_seconds`, which changes on every container
+  restart and feeds a restart-loop alert; `container_oom_events_total`;
+  `container_fs_reads_bytes_total` and `container_fs_writes_bytes_total`; and
+  the CPU, IO and memory `container_pressure_*_waiting_seconds_total`.
+- Linux Node: `node_memory_SwapFree_bytes` and `node_memory_SwapCached_bytes`
+  for swap, `node_memory_HardwareCorrupted_bytes`, the five `node_pressure_*`
+  counters, `node_procs_blocked` and `node_processes_{state,pids,threads}`,
+  `node_hwmon_temp_celsius` and `node_hwmon_power_average_watt` with the
+  `node_hwmon_chip_names` and `node_hwmon_sensor_label` name series,
+  `node_cpu_scaling_frequency_hertz`, `node_tcp_connection_states` from
+  `tcpstat`, and the `node_drm_*` GPU busy, VRAM and GTT series from `drm`.
+  `drm` reports AMD GPUs only; hosts without one send no GPU series.
 Logs are unfiltered, except that container log lines older than 168h are
 dropped before they are sent. Grafana Cloud Loki rejects anything older than
 7 days, and `loki.source.docker` re-reads a container's last second of logs
