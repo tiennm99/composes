@@ -15,15 +15,11 @@ services:
       - containerdproxy
     environment:
       ALLOY_DEPLOY_MODE: docker
-      REMOTECFG_URL: ${REMOTECFG_URL:?required}
-      REMOTECFG_ID: ${REMOTECFG_ID:?required}
-      REMOTECFG_USER: ${REMOTECFG_USER:?required}
       PROM_URL: ${PROM_URL:?required}
       PROM_USER: ${PROM_USER:?required}
       LOKI_URL: ${LOKI_URL:?required}
       LOKI_USER: ${LOKI_USER:?required}
       GRAFANA_TOKEN: ${GRAFANA_TOKEN:?required}
-      GCLOUD_RW_API_KEY: ${GRAFANA_TOKEN:?required}
     volumes:
       - alloy-data:/var/lib/alloy/data
       - /proc:/rootproc:ro
@@ -84,17 +80,6 @@ volumes:
 configs:
   alloy_config:
     content: |
-      remotecfg {
-        url = sys.env("REMOTECFG_URL")
-        id = sys.env("REMOTECFG_ID")
-        poll_frequency = "60s"
-
-        basic_auth {
-          username = sys.env("REMOTECFG_USER")
-          password = sys.env("GRAFANA_TOKEN")
-        }
-      }
-
       prometheus.remote_write "metrics_service" {
         endpoint {
           url = sys.env("PROM_URL")
@@ -132,8 +117,8 @@ configs:
       }
 
       prometheus.exporter.unix "integrations_node_exporter" {
-        // Only the collectors whose metrics the dashboards and alerts use.
-        set_collectors = ["cpu", "diskstats", "filesystem", "loadavg", "meminfo", "netdev", "netstat", "conntrack", "pressure", "stat", "uname", "os", "vmstat", "hwmon", "drm", "tcpstat"]
+        // Collectors that feed the kept metrics.
+        set_collectors = ["cpu", "diskstats", "filesystem", "loadavg", "meminfo", "netdev", "netstat", "conntrack", "pressure", "stat", "uname", "os", "vmstat", "hwmon", "drm"]
 
         // Read host filesystems through the /rootfs and /rootproc bind mounts.
         rootfs_path = "/rootfs"
@@ -159,13 +144,13 @@ configs:
         forward_to = [prometheus.relabel.integrations_node_exporter.receiver]
       }
 
-      // Keep only what the dashboards and alert rules query.
+      // Keep only the listed host metrics.
       prometheus.relabel "integrations_node_exporter" {
         forward_to = [prometheus.remote_write.metrics_service.receiver]
 
         rule {
           source_labels = ["__name__"]
-          regex         = "up|node_uname_info|node_os_info|node_boot_time_seconds|node_cpu_seconds_total|node_load1|node_load5|node_load15|node_memory_MemTotal_bytes|node_memory_MemAvailable_bytes|node_memory_MemFree_bytes|node_memory_Buffers_bytes|node_memory_Cached_bytes|node_memory_SReclaimable_bytes|node_memory_SwapTotal_bytes|node_memory_SwapFree_bytes|node_vmstat_oom_kill|node_vmstat_pgmajfault|node_vmstat_pswpin|node_vmstat_pswpout|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_filesystem_readonly|node_filesystem_files|node_filesystem_files_free|node_disk_read_bytes_total|node_disk_written_bytes_total|node_disk_io_time_seconds_total|node_disk_read_time_seconds_total|node_disk_write_time_seconds_total|node_disk_reads_completed_total|node_disk_writes_completed_total|node_network_receive_bytes_total|node_network_transmit_bytes_total|node_network_receive_errs_total|node_network_transmit_errs_total|node_network_receive_drop_total|node_network_transmit_drop_total|node_netstat_Tcp_RetransSegs|node_netstat_Tcp_OutSegs|node_netstat_TcpExt_ListenDrops|node_nf_conntrack_entries|node_nf_conntrack_entries_limit|node_tcp_connection_states|node_pressure_cpu_waiting_seconds_total|node_pressure_io_waiting_seconds_total|node_pressure_memory_waiting_seconds_total|node_hwmon_temp_celsius|node_hwmon_chip_names|node_hwmon_sensor_label|node_hwmon_power_average_watt|node_drm_gpu_busy_percent|node_drm_memory_vram_used_bytes|node_drm_memory_vram_size_bytes|node_drm_memory_gtt_used_bytes"
+          regex         = "up|node_uname_info|node_os_info|node_boot_time_seconds|node_cpu_seconds_total|node_load1|node_load5|node_load15|node_memory_MemTotal_bytes|node_memory_MemAvailable_bytes|node_memory_MemFree_bytes|node_memory_Buffers_bytes|node_memory_Cached_bytes|node_memory_SReclaimable_bytes|node_memory_SwapTotal_bytes|node_memory_SwapFree_bytes|node_vmstat_oom_kill|node_vmstat_pgmajfault|node_vmstat_pswpin|node_vmstat_pswpout|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_filesystem_readonly|node_filesystem_files|node_filesystem_files_free|node_disk_read_bytes_total|node_disk_written_bytes_total|node_disk_io_time_seconds_total|node_disk_read_time_seconds_total|node_disk_write_time_seconds_total|node_disk_reads_completed_total|node_disk_writes_completed_total|node_network_receive_bytes_total|node_network_transmit_bytes_total|node_network_receive_errs_total|node_network_transmit_errs_total|node_network_receive_drop_total|node_network_transmit_drop_total|node_netstat_Tcp_RetransSegs|node_netstat_Tcp_OutSegs|node_netstat_TcpExt_ListenDrops|node_nf_conntrack_entries|node_nf_conntrack_entries_limit|node_pressure_cpu_waiting_seconds_total|node_pressure_io_waiting_seconds_total|node_pressure_memory_waiting_seconds_total|node_hwmon_temp_celsius|node_hwmon_chip_names|node_hwmon_sensor_label|node_hwmon_power_average_watt|node_drm_gpu_busy_percent|node_drm_memory_vram_used_bytes|node_drm_memory_vram_size_bytes|node_drm_memory_gtt_used_bytes"
           action        = "keep"
         }
       }
@@ -263,15 +248,14 @@ configs:
               action        = "keep"
           }
 
-          // The root cgroup (id "/") is the whole machine, not a container.
+          // Drop the root cgroup (id "/").
           rule {
               source_labels = ["__name__", "id"]
               regex         = "container_.+;/"
               action        = "drop"
           }
 
-          // Docker names a container's own interfaces eth0, eth1...; a
-          // host-network container reports the host's, which are not its own.
+          // Keep container network series only on eth* interfaces.
           rule {
               source_labels = ["__name__", "interface"]
               regex         = "container_network_.+;eth[0-9]+|[^;]+;"
@@ -284,8 +268,7 @@ configs:
           forward_to = [prometheus.relabel.integrations_cadvisor.receiver]
       }
 
-      // One group per executable name, like a task manager's process list.
-      // Kernel threads have no command line and are left out.
+      // One group per executable name; kernel threads are not matched.
       prometheus.exporter.process "integrations_process" {
           procfs_path         = "/rootproc"
           track_children      = false
@@ -318,7 +301,7 @@ configs:
           forward_to = [prometheus.relabel.integrations_process.receiver]
       }
 
-      // CPU time and resident memory per group are enough for a top-processes view.
+      // Keep CPU time and resident memory per group.
       prometheus.relabel "integrations_process" {
           forward_to = [prometheus.remote_write.metrics_service.receiver]
 

@@ -1,8 +1,7 @@
 # alloy
 
 [Grafana Alloy](https://grafana.com/docs/alloy/latest/) shipping host and
-container telemetry to Grafana Cloud, with remote config from Grafana Fleet
-Management.
+container telemetry to Grafana Cloud.
 
 One container runs both the `node_exporter` (host) and `cadvisor` (container)
 collectors. Two tiny containers proxy read-only slices of the Docker and
@@ -23,10 +22,15 @@ network to reach the proxy over.
 | Container logs | `loki.source.docker` | All running containers, labeled `container`, `stream`, `instance` |
 | Journal logs | `loki.source.journal` | systemd journal, labeled `unit`, `boot_id`, `transport`, `level` |
 | File logs | `loki.source.file` | `/var/log/syslog`, `/var/log/messages`, `/var/log/*.log` |
-| Remote config | `remotecfg` | Polls Grafana Fleet Management every 60s |
 
-Each keep list holds only what the dashboards and alert rules query; see
-[docs/metric-selection.md](docs/metric-selection.md).
+Each keep list holds only the metrics a set of dashboards and alert rules
+query, so every shipped series has a reader and the active-series count stays
+small. A new panel that needs another metric adds it to the keep list. Two
+cAdvisor rules also drop series that describe no container: the root cgroup
+(`id="/"`, the whole machine), and network series on interfaces other than
+`eth0`, `eth1`..., since a host-network container reports the host's
+interfaces. Alloy runs without Grafana Fleet Management, so it sends no
+self-monitoring series of its own.
 Logs are unfiltered, except that container log lines older than 168h are
 dropped before they are sent. Grafana Cloud Loki rejects anything older than
 7 days, and `loki.source.docker` re-reads a container's last second of logs
@@ -36,35 +40,24 @@ error on every redeploy. Nothing Loki would have accepted is dropped.
 
 ## Environment
 
-All nine are required; `docker compose up` fails fast if any is unset.
+All six are required; `docker compose up` fails fast if any is unset.
 
 | Variable | Purpose |
 | --- | --- |
 | `ALLOY_HOSTNAME` | Container hostname, and the Loki/Prometheus `instance` label |
-| `REMOTECFG_URL` | Fleet Management endpoint |
-| `REMOTECFG_ID` | Fleet Management agent id |
-| `REMOTECFG_USER` | Fleet Management user id |
 | `PROM_URL` / `PROM_USER` | Prometheus remote-write endpoint and user id |
 | `LOKI_URL` / `LOKI_USER` | Loki push endpoint and user id |
-| `GRAFANA_TOKEN` | One Cloud Access Policy token, scopes `metrics:write` + `logs:write` + `fleet-management:read` |
-
-`GRAFANA_TOKEN` is also passed into the container as `GCLOUD_RW_API_KEY`.
-Fleet Management's auto-generated `self_monitoring_*` pipelines read the token
-from that fixed name; without it their remote-write gets an empty password and
-Grafana Cloud answers `401 invalid token`, so the collector shows no health
-data in Fleet Management.
+| `GRAFANA_TOKEN` | One Cloud Access Policy token, scopes `metrics:write` + `logs:write` |
 
 Find the values under Grafana Cloud → your stack → **Details** on each data
-source, and under Fleet Management. The same token serves `remotecfg`,
-Prometheus and Loki basic-auth.
+source. The same token serves Prometheus and Loki basic-auth.
 
 ```bash
 cp .env.example .env   # then fill in the values
 docker compose up -d
 ```
 
-Run the same file on every host, changing `ALLOY_HOSTNAME` and `REMOTECFG_ID`
-per host. Filter in Grafana with `instance=~"..."`.
+Run the same file on every host, changing `ALLOY_HOSTNAME` per host. Filter in Grafana with `instance=~"..."`.
 
 ## Privileges
 
@@ -178,7 +171,7 @@ directories, which are not mounted.
 | `/var/lib/docker:ro` | cadvisor container metadata |
 | `/var/log:/var/log:ro` | `loki.source.journal` and `loki.source.file` |
 | `/etc/machine-id:ro` | Stable host id for the journal reader |
-| `alloy-data` | WAL and remotecfg cache — the only writable path |
+| `alloy-data` | WAL — the only writable path |
 
 `dockerproxy` mounts `/var/run/docker.sock:ro` and nothing else.
 `containerdproxy` mounts `/run/containerd/containerd.sock:ro` and its
