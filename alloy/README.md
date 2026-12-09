@@ -31,6 +31,8 @@ integrations verbatim ([Linux Node](https://grafana.com/docs/grafana-cloud/monit
 
 - Docker: `container_start_time_seconds`, which changes on every container
   restart and feeds a restart-loop alert; `container_oom_events_total`;
+  `container_health_state` (Docker healthcheck); user and system CPU;
+  `container_memory_swap`; received and sent packets;
   `container_fs_reads_bytes_total` and `container_fs_writes_bytes_total`; and
   the CPU, IO and memory `container_pressure_*_waiting_seconds_total`.
 - Linux Node: `node_memory_SwapFree_bytes` and `node_memory_SwapCached_bytes`
