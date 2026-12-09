@@ -167,8 +167,18 @@ configs:
         }
       }
 
-      journal_module "integrations_node_exporter" {
+      // Drop AppArmor denials of the process exporter's own /proc reads.
+      loki.process "integrations_node_exporter_noise" {
         forward_to = [loki.relabel.integrations_node_exporter.receiver]
+
+        stage.drop {
+          expression          = "apparmor=\"DENIED\" operation=\"ptrace\" .* comm=\"alloy\" requested_mask=\"read\""
+          drop_counter_reason = "alloy_apparmor_ptrace"
+        }
+      }
+
+      journal_module "integrations_node_exporter" {
+        forward_to = [loki.process.integrations_node_exporter_noise.receiver]
       }
 
       // File logs from the Linux Node integration: syslog, messages, *.log.
@@ -180,7 +190,7 @@ configs:
       }
       loki.source.file "integrations_node_exporter_files" {
         targets    = local.file_match.integrations_node_exporter_files.targets
-        forward_to = [loki.relabel.integrations_node_exporter.receiver]
+        forward_to = [loki.process.integrations_node_exporter_noise.receiver]
       }
 
       // Journal logs.
